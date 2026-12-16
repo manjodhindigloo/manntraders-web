@@ -42,6 +42,29 @@ $p = $profile ?? [
 ];
 $errors = [];
 
+// Categories in this file (or saved before) for the rename table
+$catRows = [];
+foreach (($p['categoryMap'] ?? []) as $k => $m) $catRows[$k] = ['from' => $m['from'], 'to' => $m['to'], 'n' => 0];
+$catCol = $table ? array_search($p['map']['category'] ?? '', $table['headers'], true) : false;
+if ($table && $catCol !== false) {
+    foreach ($table['rows'] as $r) {
+        $raw = trim((string) ($r[$catCol] ?? ''));
+        if ($raw === '') continue;
+        $k = PdfTable::norm($raw);
+        $catRows[$k] = $catRows[$k] ?? ['from' => $raw, 'to' => '', 'n' => 0];
+        $catRows[$k]['n']++;
+    }
+}
+uasort($catRows, fn($a, $b) => strcasecmp($a['from'], $b['from']));
+
+// Suggestions: categories already used in the store + enabled catalog categories
+$storeCats = [];
+try {
+    foreach (store()->products() as $sp) if ($sp['category'] !== '') $storeCats[mb_strtolower($sp['category'])] = $sp['category'];
+    foreach (store()->catalog('categories')['enabled'] as $c) $storeCats[mb_strtolower($c)] = $c;
+} catch (Throwable $e) { /* suggestions are optional */ }
+uasort($storeCats, 'strcasecmp');
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_post_csrf();
     $p['brand'] = trim((string) ($_POST['brand'] ?? ''));
@@ -59,6 +82,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $used = array_filter($p['map']);
     if (count($used) !== count(array_unique($used))) $errors[] = 'The same column is chosen for two fields.';
     $p['headers'] = $headers;
+    $p['categoryMap'] = [];
+    foreach ((array) ($_POST['cat_from'] ?? []) as $i => $from) {
+        $from = trim((string) $from);
+        $to = trim(preg_replace('/\s+/', ' ', (string) ($_POST['cat_to'][$i] ?? '')));
+        if ($from !== '' && $to !== '') $p['categoryMap'][PdfTable::norm($from)] = ['from' => $from, 'to' => mb_substr($to, 0, 60)];
+    }
+    foreach ($catRows as $k => &$cr) $cr['to'] = $p['categoryMap'][$k]['to'] ?? '';
+    unset($cr);
 
     if (!$errors) {
         try {
@@ -126,6 +157,27 @@ page_header($profile ? 'Edit ' . $profile['brand'] . ' profile' : 'New brand pro
       </label>
       <label class="check span-2"><input type="checkbox" name="titleCase" value="1" <?= !empty($p['titleCase']) ? 'checked' : '' ?>> Write categories in normal case (“BUILT IN HOB” → “Built In Hob”)</label>
     </div>
+
+    <?php if ($catRows): ?>
+      <h2 class="mt">Category names</h2>
+      <p class="muted small">How each of this brand’s categories should be named in your store. Leave blank to keep the brand’s name<?= !empty($p['titleCase']) ? ' in normal case' : '' ?>. Applies to <strong>new</strong> products; existing products keep their category.</p>
+      <div class="tbl-wrap tall"><table class="tbl catmap">
+        <thead><tr><th>In the price list</th><th class="num">Products</th><th>Save in your store as</th></tr></thead>
+        <tbody>
+        <?php $i = 0; foreach ($catRows as $k => $cr):
+            $default = PriceList::category(['titleCase' => !empty($p['titleCase'])], $cr['from'], array_combine(array_map(fn($c) => strtolower(preg_replace('/[^a-z0-9]/i', '', $c)), array_values($storeCats)), array_values($storeCats)) ?: []); ?>
+          <tr>
+            <td><?= h($cr['from']) ?><input type="hidden" name="cat_from[<?= $i ?>]" value="<?= h($cr['from']) ?>"></td>
+            <td class="num"><?= $cr['n'] ?: '–' ?></td>
+            <td><input name="cat_to[<?= $i ?>]" value="<?= h($cr['to']) ?>" list="store-cats" placeholder="<?= h($default) ?>"></td>
+          </tr>
+        <?php $i++; endforeach; ?>
+        </tbody>
+      </table></div>
+      <datalist id="store-cats"><?php foreach ($storeCats as $c): ?><option value="<?= h($c) ?>"><?php endforeach; ?></datalist>
+    <?php elseif (!empty($p['map']['category'])): ?>
+      <p class="muted small mt">Upload this brand’s price list to rename its categories.</p>
+    <?php endif; ?>
 
     <?php if ($sample): ?>
       <h2 class="mt">First rows of the file</h2>

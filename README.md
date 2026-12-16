@@ -83,6 +83,8 @@ Each store admin keeps their own **brand profiles**. A profile says which column
 | category | SUB CATEGORY (written in normal case, e.g. "Built In Hob") |
 | *check only* | RETAILER BASIC (with-GST ÷ basic must look like a GST rate, otherwise the row is skipped as possibly misread) |
 
+**Category names:** each profile has a rename table listing every category found in the brand's list, e.g. `STORAGE` → `Geyser / Water Heater` or `BUILT IN HOB` → `Build In Hob`. Leave a row blank to keep the brand's name in normal case. Renames apply to new products; existing products keep their category. Open it from the profile's **Edit** button, or from **Rename categories** on the preview page.
+
 **Each upload:** pick the file → the brand is detected → enter the markup % → preview → apply.
 - Selling price = purchase + markup %, **rounded up to the next ₹10** (set per profile). Final price = selling − the product's existing discount.
 - **New products** are added with `added: auto`.

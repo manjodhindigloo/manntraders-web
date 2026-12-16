@@ -191,6 +191,23 @@ class PriceList
         }, $s);
     }
 
+    /**
+     * Category for a product: the profile's rename table first
+     * (e.g. "STORAGE" -> "Geyser / Water Heater"), otherwise normal case,
+     * re-using the store's existing spelling when it only differs in case/spaces.
+     */
+    public static function category(array $profile, string $raw, array $catSpelling = []): string
+    {
+        $raw = trim($raw);
+        if ($raw === '') return '';
+        $map = $profile['categoryMap'] ?? [];
+        $k = PdfTable::norm($raw);
+        if (isset($map[$k]['to']) && trim($map[$k]['to']) !== '') return trim($map[$k]['to']);
+        $c = !empty($profile['titleCase']) ? self::titleCase($raw) : $raw;
+        $ck = strtolower(preg_replace('/[^a-z0-9]/i', '', $c));
+        return $catSpelling[$ck] ?? $c;
+    }
+
     public static function roundUp(float $v, int $step): float
     {
         if ($step <= 1) return round($v, 2);
@@ -254,10 +271,7 @@ class PriceList
                 }
             }
 
-            $category = $get($r, 'category');
-            if ($category !== '' && !empty($profile['titleCase'])) $category = self::titleCase($category);
-            $ck = strtolower(preg_replace('/[^a-z0-9]/i', '', $category));
-            if ($category !== '' && isset($catSpelling[$ck])) $category = $catSpelling[$ck];
+            $category = self::category($profile, $get($r, 'category'), $catSpelling);
 
             $buyF = (float) $buy;
             $sell = self::roundUp($buyF * (1 + $markup / 100), $step);

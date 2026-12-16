@@ -221,3 +221,4 @@ input[readonly] { background: #f1f5f9; }
 @media (max-width: 860px) { .pl-upload { grid-template-columns: 1fr; } }
 
 button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
+.catmap td input { margin: 0; min-width: 240px; }

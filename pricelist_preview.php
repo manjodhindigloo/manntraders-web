@@ -59,7 +59,8 @@ page_header('Check price list', 'prices');
       <a href="pricelist_profile.php?id=<?= urlencode($pl['profile']) ?>&amp;from=upload">Fix the profile</a>.</div>
   <?php else: ?>
 
-  <p class="muted small">Selling price = purchase + <?= h((string) $pl['markup']) ?>%, rounded up to the next ₹<?= (int) ($profile['rounding'] ?? 10) ?>. Final price keeps each product’s existing discount.</p>
+  <p class="muted small">Selling price = purchase + <?= h((string) $pl['markup']) ?>%, rounded up to the next ₹<?= (int) ($profile['rounding'] ?? 10) ?>. Final price keeps each product’s existing discount.
+    <a href="pricelist_profile.php?id=<?= urlencode($pl['profile']) ?>&amp;from=upload">Rename categories / edit profile</a></p>
 
   <div class="stats">
     <div class="stat stat-ok"><b><?= count($plan['new']) ?></b><span>new products</span></div>
