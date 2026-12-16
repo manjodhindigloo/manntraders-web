@@ -1,0 +1,97 @@
+# Mann Traders – Inventory web panel (PHP)
+
+A PHP website version of the Mann Traders app. It uses the same Firebase project, so anything changed here shows up in the app straight away, and the other way round.
+
+| Page | Store admin | Store staff |
+|---|---|---|
+| **Dashboard**: product count, brands, categories, this month's additions, purchase value, recent products, category chart, top brands | ✔ | ✔ (no purchase value) |
+| **Products**: search by name, model or brand; brand and category filters; sort; pages; export to CSV | ✔ + select and delete | ✔ view only, no purchase prices |
+| **Product page**: details, prices and margin; QR label to print or download as PNG (same QR as the app) | ✔ + edit/delete | ✔ |
+| **Add / edit product**: same form as the app (fixed price or % markup, discount, live final price, "Other…" brand or category) | ✔ | – |
+| **Bulk upload**: .xlsx or .csv, preview with errors, then update existing products if you choose | ✔ | – |
+| **Brands & categories**: turn defaults on or off; add, rename or delete your own (same data as the app's Manage screens) | ✔ | – |
+| **Scan QR**: phone or laptop camera, or type a model number | ✔ | ✔ |
+
+Super admins can't log in here; they keep using the app.
+
+## How it works and why it's safe
+
+There is **no service account and no secret file**. PHP signs the admin in through Firebase Auth's REST API and makes every Firestore read and write with **that admin's own login**. Your existing `firestore.rules` therefore apply exactly as they do in the app:
+
+- Only active `store_admin` users of an active store can add or update products.
+- Admins can only write to **their own** store.
+- `createdAt` and `UpdatedAt` are set by Firebase's server time, as the rules require.
+
+The import follows the same rules as the app's "Import Products (.xlsx)" screen: the same columns, the same document IDs (model number in upper case), and the same price clean-up and final price calculation. It saves the same fields.
+
+## Requirements
+
+- PHP **8.1 or newer** with the `curl`, `zip`, `simplexml` and `mbstring` extensions. These are standard on almost every host and cPanel server.
+- The `cache/` folder must be writable by PHP. It holds a 60-second copy of the product list to save Firestore reads. The site still works if it isn't writable; it just reads Firestore more often.
+- HTTPS. Use a free Let's Encrypt certificate; most hosting panels have a one-click option.
+- No database, no Composer and no Node.
+
+## Install
+
+1. **Get the Firebase Web API key.** In the Firebase console, open project `easyenglish-9eb6e` and go to ⚙ Project settings → General. If there's no Web app yet, click "Add app" → Web (`</>`) and register one; you don't need Firebase Hosting. Copy the **Web API Key**.
+   - If the key is restricted in Google Cloud Console → APIs & Services → Credentials, it must allow the **Identity Toolkit API**, the **Token Service API** and the **Cloud Firestore API**. If you add a "Website" restriction, leave it off: requests come from your server, not a browser.
+2. **Upload the files.** Put the contents of this `php_web` folder on your server, for example in `public_html/bulk/` or on a subdomain such as `upload.yourdomain.com`.
+3. **Create the config.** Copy `config.sample.php` to `config.php` and paste the API key into `firebase_api_key`.
+4. Open the site in a browser and log in with a store admin account.
+
+### Apache / cPanel / LiteSpeed
+The included `.htaccess` files block direct access to `config.php` and `src/`. Nothing else is needed.
+
+### Nginx
+Add this to the server block:
+```nginx
+location ~ ^/(src/|cache/|config\.php|config\.sample\.php|README\.md) { deny all; }
+client_max_body_size 12m;
+```
+
+### Upload size
+The default limit is 10 MB or 5,000 rows per file. You can change both in `config.php`. If big files fail, raise PHP's `upload_max_filesize` and `post_max_size` (to about 12M) and `max_execution_time` (to 600) in your hosting panel's PHP settings.
+
+## File format
+
+Row 1 must contain the column names, in any order. Names are matched loosely, so `Model Number`, `model_number` and `modelNumber` all work.
+
+| Column | Required | Notes |
+|---|---|---|
+| modelNumber | ✔ | Becomes the product ID (upper case; spaces and symbols become `_`) |
+| name | ✔ | |
+| brand | ✔ | |
+| category | ✔ | |
+| sellingPrice | ✔ | `₹`, commas and spaces are removed |
+| purchasePrice | | |
+| discount | | Defaults to 0 |
+| finalPrice | | Calculated as sellingPrice − discount if left empty |
+| description, purchaseDate, warrantyPeriod, remarks | | Excel dates are saved as YYYY-MM-DD |
+
+If the workbook has a sheet named **Products**, that sheet is used; otherwise the first sheet. Old `.xls` files must first be saved as `.xlsx`. The site has a **Download template** button.
+
+## Firebase security rules
+
+Products work with the `firestore.rules` in this repo. Brands & categories use `defaultBrands`, `defaultCategories`, `stores/{store}/brands`, `stores/{store}/categories` and `stores/{store}/catalogPreferences`. If your deployed rules don't allow those, the page shows the app's built-in list and a warning, and everything else keeps working.
+
+## Known limitation
+
+Under the current `firestore.rules`, updates need the product to have a `createdAt` field. Very old products created before that field existed can't be updated from here. The site says so clearly; edit those products in the app instead.
+
+## Files
+
+```
+index.php         → login or dashboard
+login.php         → Firebase email/password login + role/store checks
+dashboard.php     → overview
+products.php      → list, search, filters, sort, CSV export
+product.php       → details + QR label (print / PNG)
+product_edit.php  → add / edit product
+product_delete.php→ delete one or many
+catalog.php       → brands & categories
+scan.php          → camera QR scanner / lookup
+upload.php, import.php, results.php, update.php, done.php, template.php → bulk upload
+src/              → Firebase REST client, Store data layer, xlsx/csv reader, import rules
+assets/           → CSS, JS; assets/vendor has the QR libraries (MIT / Apache-2.0)
+cache/            → short product-list cache (not web-accessible)
+```

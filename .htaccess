@@ -1,0 +1,16 @@
+# Apache / cPanel / LiteSpeed hosting
+Options -Indexes
+DirectoryIndex index.php
+
+# Never serve config, sources, cache or docs directly
+RedirectMatch 404 /(src|cache)(/|$)
+<FilesMatch "^(config\.php|config\.sample\.php|README\.md|\.gitignore)$">
+  Require all denied
+</FilesMatch>
+
+# Allow larger spreadsheets (only works where PHP runs as an Apache module)
+<IfModule mod_php.c>
+  php_value upload_max_filesize 12M
+  php_value post_max_size 14M
+  php_value max_execution_time 600
+</IfModule>
