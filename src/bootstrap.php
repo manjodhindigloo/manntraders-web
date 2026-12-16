@@ -9,6 +9,8 @@ require_once __DIR__ . '/FirebaseClient.php';
 require_once __DIR__ . '/SheetReader.php';
 require_once __DIR__ . '/ProductImport.php';
 require_once __DIR__ . '/Store.php';
+require_once __DIR__ . '/PdfTable.php';
+require_once __DIR__ . '/PriceList.php';
 
 $configFile = dirname(__DIR__) . '/config.php';
 if (!is_file($configFile)) {
@@ -235,6 +237,7 @@ function page_header(string $title, string $active = ''): void
         'products'  => ['products.php', 'Products', false],
         'add'       => ['product_edit.php', 'Add product', true],
         'upload'    => ['upload.php', 'Bulk upload', true],
+        'prices'    => ['pricelists.php', 'Price lists', true],
         'catalog'   => ['catalog.php', 'Brands & categories', true],
         'scan'      => ['scan.php', 'Scan QR', false],
     ];

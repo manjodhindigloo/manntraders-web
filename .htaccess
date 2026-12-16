@@ -3,7 +3,7 @@ Options -Indexes
 DirectoryIndex index.php
 
 # Never serve config, sources, cache or docs directly
-RedirectMatch 404 /(src|cache)(/|$)
+RedirectMatch 404 /(src|cache|data)(/|$)
 <FilesMatch "^(config\.php|config\.sample\.php|README\.md|\.gitignore)$">
   Require all denied
 </FilesMatch>

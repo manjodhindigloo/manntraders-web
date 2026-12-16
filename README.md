@@ -10,6 +10,7 @@ A PHP website version of the Mann Traders app. It uses the same Firebase project
 | **Add / edit product**: same form as the app (fixed price or % markup, discount, live final price, "Other…" brand or category) | ✔ | – |
 | **Bulk upload**: .xlsx or .csv, preview with errors, then update existing products if you choose | ✔ | – |
 | **Brands & categories**: turn defaults on or off; add, rename or delete your own (same data as the app's Manage screens) | ✔ | – |
+| **Price lists**: upload a brand's PDF/Excel price list → new products added, purchase & selling prices updated (markup %, rounded up to ₹10) | ✔ | – |
 | **Scan QR**: phone or laptop camera, or type a model number | ✔ | ✔ |
 
 Super admins can't log in here; they keep using the app.
@@ -27,7 +28,7 @@ The import follows the same rules as the app's "Import Products (.xlsx)" screen:
 ## Requirements
 
 - PHP **8.1 or newer** with the `curl`, `zip`, `simplexml` and `mbstring` extensions. These are standard on almost every host and cPanel server.
-- The `cache/` folder must be writable by PHP. It holds a 60-second copy of the product list to save Firestore reads. The site still works if it isn't writable; it just reads Firestore more often.
+- The `data/` and `cache/` folders must be writable by PHP. `data/profiles` holds the brand profiles; `cache/` holds a 60-second copy of the product list to save Firestore reads. The site still works if it isn't writable; it just reads Firestore more often.
 - HTTPS. Use a free Let's Encrypt certificate; most hosting panels have a one-click option.
 - No database, no Composer and no Node.
 
@@ -45,7 +46,7 @@ The included `.htaccess` files block direct access to `config.php` and `src/`. N
 ### Nginx
 Add this to the server block:
 ```nginx
-location ~ ^/(src/|cache/|config\.php|config\.sample\.php|README\.md) { deny all; }
+location ~ ^/(src/|cache/|data/|config\.php|config\.sample\.php|README\.md) { deny all; }
 client_max_body_size 12m;
 ```
 
@@ -70,6 +71,29 @@ Row 1 must contain the column names, in any order. Names are matched loosely, so
 
 If the workbook has a sheet named **Products**, that sheet is used; otherwise the first sheet. Old `.xls` files must first be saved as `.xlsx`. The site has a **Download template** button.
 
+## Brand price lists
+
+Each store admin keeps their own **brand profiles**. A profile says which column of that brand's price list fills which field: model number, name, purchase price, category, and so on. A ready-made **Sunflame** profile is one click away:
+
+| Our field | Sunflame column |
+|---|---|
+| modelNumber | SAP CODE |
+| name | MATERIAL DESCRIPTION |
+| purchasePrice | RETAILER PRICE WITH GST |
+| category | SUB CATEGORY (written in normal case, e.g. "Built In Hob") |
+| *check only* | RETAILER BASIC (with-GST ÷ basic must look like a GST rate, otherwise the row is skipped as possibly misread) |
+
+**Each upload:** pick the file → the brand is detected → enter the markup % → preview → apply.
+- Selling price = purchase + markup %, **rounded up to the next ₹10** (set per profile). Final price = selling − the product's existing discount.
+- **New products** are added with `added: auto`.
+- **Existing products** (matched by model number, ignoring case, spaces and symbols; every copy if a model appears twice) get only purchase, selling and final price updated. Names, categories and discounts are kept.
+- Products **not in the list are left untouched**; they're shown for information only.
+- PDFs must be digital, not scanned. Excel (.xlsx) and CSV work too. For a new brand, upload its list and match the columns once; the page guesses the likely columns for you.
+
+Profiles are stored as JSON files in `data/profiles/` on your server, one per admin. That folder must be writable by PHP and is blocked from the web. Back it up with the site.
+
+PDF reading uses the bundled [smalot/pdfparser](https://github.com/smalot/pdfparser) (LGPL-3.0, in `src/vendor/Smalot`). It needs the PHP `zlib` and `iconv` extensions, which are standard.
+
 ## Firebase security rules
 
 Products work with the `firestore.rules` in this repo. Brands & categories use `defaultBrands`, `defaultCategories`, `stores/{store}/brands`, `stores/{store}/categories` and `stores/{store}/catalogPreferences`. If your deployed rules don't allow those, the page shows the app's built-in list and a warning, and everything else keeps working.
@@ -89,9 +113,14 @@ product.php       → details + QR label (print / PNG)
 product_edit.php  → add / edit product
 product_delete.php→ delete one or many
 catalog.php       → brands & categories
+pricelists.php    → brand price lists: upload + your brand profiles
+pricelist_profile.php → set up / edit a brand profile (column map)
+pricelist_preview.php → check new / changed / unchanged before applying
+pricelist_apply.php   → saves the selected changes
 scan.php          → camera QR scanner / lookup
 upload.php, import.php, results.php, update.php, done.php, template.php → bulk upload
 src/              → Firebase REST client, Store data layer, xlsx/csv reader, import rules
 assets/           → CSS, JS; assets/vendor has the QR libraries (MIT / Apache-2.0)
 cache/            → short product-list cache (not web-accessible)
+data/profiles/    → brand profiles, one JSON file per store admin (not web-accessible)
 ```

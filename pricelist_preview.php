@@ -1,0 +1,161 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/src/bootstrap.php';
+$user = require_admin();
+$uid = $user['uid'];
+
+$pl = $_SESSION['pl'] ?? null;
+if (!$pl || empty($pl['profile'])) {
+    redirect('pricelists.php');
+}
+$profile = PriceList::profile($uid, $pl['profile']);
+if (!$profile) {
+    unset($_SESSION['pl']);
+    flash('error', 'That brand profile no longer exists. Please upload again.');
+    redirect('pricelists.php');
+}
+
+// Recalculate with a different markup
+if (isset($_GET['markup']) && is_numeric(str_replace(',', '.', $_GET['markup']))) {
+    $_SESSION['pl']['markup'] = $pl['markup'] = (float) str_replace(',', '.', $_GET['markup']);
+}
+
+try {
+    $products = store()->products(true);
+} catch (Throwable $e) {
+    flash('error', 'Could not load your products: ' . fb_error($e));
+    redirect('pricelists.php');
+}
+$plan = PriceList::plan($profile, $pl['table'], (float) $pl['markup'], $products);
+$_SESSION['pl']['plan'] = ['new' => $plan['new'], 'changed' => $plan['changed'], 'markup' => $pl['markup']];
+
+$m = fn($v) => Store::money((string) $v);
+$pct = function ($old, $new) {
+    $o = (float) $old;
+    if ($o <= 0) return '';
+    $d = ((float) $new - $o) / $o * 100;
+    if (abs($d) < 0.05) return '';
+    return '<span class="delta ' . ($d > 0 ? 'up' : 'down') . '">' . ($d > 0 ? '+' : '') . number_format($d, 1) . '%</span>';
+};
+
+page_header('Check price list', 'prices');
+?>
+<a class="back" href="pricelists.php">← Price lists</a>
+<section class="card">
+  <div class="row-between">
+    <div>
+      <span class="tag"><?= h($profile['brand']) ?></span>
+      <h1 class="mt-s">Check before updating</h1>
+      <p class="muted"><strong><?= h($pl['file']) ?></strong><?= $pl['date'] ? ' · effective ' . h($pl['date']) : '' ?> · <?= (int) $plan['rows'] ?> rows read</p>
+    </div>
+    <form method="get" class="markup-form">
+      <label>Markup %<input name="markup" value="<?= h((string) $pl['markup']) ?>" inputmode="decimal"></label>
+      <button class="btn btn-ghost btn-sm">Recalculate</button>
+    </form>
+  </div>
+
+  <?php if ($plan['missingColumns']): ?>
+    <div class="alert alert-error">These columns from the <?= h($profile['brand']) ?> profile were not found in this file: <strong><?= h(implode(', ', $plan['missingColumns'])) ?></strong>. The brand may have changed its layout.
+      <a href="pricelist_profile.php?id=<?= urlencode($pl['profile']) ?>&amp;from=upload">Fix the profile</a>.</div>
+  <?php else: ?>
+
+  <p class="muted small">Selling price = purchase + <?= h((string) $pl['markup']) ?>%, rounded up to the next ₹<?= (int) ($profile['rounding'] ?? 10) ?>. Final price keeps each product’s existing discount.</p>
+
+  <div class="stats">
+    <div class="stat stat-ok"><b><?= count($plan['new']) ?></b><span>new products</span></div>
+    <div class="stat stat-info"><b><?= count($plan['changed']) ?></b><span>price changes</span></div>
+    <div class="stat"><b><?= count($plan['same']) ?></b><span>already up to date</span></div>
+    <?php $probs = count($plan['errors']) + count($plan['gst']) + count($plan['dupes']) + count($plan['locked']); ?>
+    <div class="stat <?= $probs ? 'stat-bad' : '' ?>"><b><?= $probs ?></b><span>skipped (see below)</span></div>
+  </div>
+
+  <form method="post" action="pricelist_apply.php" data-busy="Updating products… please keep this page open">
+    <?= csrf_field() ?>
+
+    <?php if ($plan['changed']): ?>
+    <details class="block" open>
+      <summary>Price changes (<?= count($plan['changed']) ?>)</summary>
+      <label class="check"><input type="checkbox" class="toggle-all" data-target="pick-changed" checked> Select all</label>
+      <div class="tbl-wrap"><table class="tbl">
+        <thead><tr><th class="w1"></th><th>Model</th><th>Product</th><th class="num">Purchase now → new</th><th class="num">Selling now → new</th><th class="num">Final</th></tr></thead>
+        <tbody>
+        <?php foreach ($plan['changed'] as $i => $it): ?>
+          <tr>
+            <td><input type="checkbox" name="changed[]" value="<?= $i ?>" class="pick-changed" checked></td>
+            <td><?= h($it['modelNumber']) ?></td>
+            <td><?= h($it['oldName']) ?><small class="muted block"><?= h($it['category']) ?></small></td>
+            <td class="num"><?= h($m($it['oldPurchase'])) ?> → <strong><?= h($m($it['purchasePrice'])) ?></strong> <?= $pct($it['oldPurchase'], $it['purchasePrice']) ?></td>
+            <td class="num"><?= h($m($it['oldSelling'])) ?> → <strong><?= h($m($it['sellingPrice'])) ?></strong> <?= $pct($it['oldSelling'], $it['sellingPrice']) ?></td>
+            <td class="num"><?= h($m($it['finalPrice'])) ?></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table></div>
+    </details>
+    <?php endif; ?>
+
+    <?php if ($plan['new']): ?>
+    <details class="block" open>
+      <summary>New products (<?= count($plan['new']) ?>)</summary>
+      <label class="check"><input type="checkbox" class="toggle-all" data-target="pick-new" checked> Select all</label>
+      <div class="tbl-wrap tall"><table class="tbl">
+        <thead><tr><th class="w1"></th><th>Model</th><th>Product</th><th>Category</th><th class="num">Purchase</th><th class="num">Selling</th></tr></thead>
+        <tbody>
+        <?php foreach ($plan['new'] as $i => $it): ?>
+          <tr>
+            <td><input type="checkbox" name="new[]" value="<?= $i ?>" class="pick-new" checked></td>
+            <td><?= h($it['modelNumber']) ?></td>
+            <td><?= h($it['name']) ?></td>
+            <td><?= h($it['category']) ?></td>
+            <td class="num"><?= h($m($it['purchasePrice'])) ?></td>
+            <td class="num"><strong><?= h($m($it['sellingPrice'])) ?></strong></td>
+          </tr>
+        <?php endforeach; ?>
+        </tbody>
+      </table></div>
+    </details>
+    <?php endif; ?>
+
+    <?php if ($plan['new'] || $plan['changed']): ?>
+    <div class="actions">
+      <button class="btn btn-primary btn-lg" type="submit">Apply selected changes</button>
+      <a class="btn btn-ghost" href="pricelists.php">Cancel</a>
+    </div>
+    <?php else: ?>
+      <div class="alert alert-success">Everything in this price list is already up to date — nothing to change.</div>
+    <?php endif; ?>
+  </form>
+
+  <?php if ($plan['same']): ?>
+  <details class="block">
+    <summary>Already up to date (<?= count($plan['same']) ?>)</summary>
+    <div class="tbl-wrap tall"><table class="tbl"><tbody>
+      <?php foreach ($plan['same'] as $it): ?><tr><td><?= h($it['modelNumber']) ?></td><td><?= h($it['oldName']) ?></td><td class="num"><?= h($m($it['sellingPrice'])) ?></td></tr><?php endforeach; ?>
+    </tbody></table></div>
+  </details>
+  <?php endif; ?>
+
+  <?php if ($plan['notInList']): ?>
+  <details class="block">
+    <summary>In your store but not in this list (<?= count($plan['notInList']) ?>) — left unchanged</summary>
+    <div class="tbl-wrap tall"><table class="tbl"><tbody>
+      <?php foreach ($plan['notInList'] as $p): ?><tr><td><?= h($p['modelNumber']) ?></td><td><?= h($p['name']) ?></td><td class="num"><?= h($m($p['finalPrice'] ?: $p['sellingPrice'])) ?></td></tr><?php endforeach; ?>
+    </tbody></table></div>
+  </details>
+  <?php endif; ?>
+
+  <?php if ($probs): ?>
+  <details class="block" open>
+    <summary>Skipped rows (<?= $probs ?>)</summary>
+    <div class="tbl-wrap"><table class="tbl"><tbody>
+      <?php foreach ($plan['errors'] as $e): ?><tr><td>Row <?= (int) $e['row'] ?></td><td><?= h($e['model'] . ' ' . $e['name']) ?></td><td><?= h($e['msg']) ?></td></tr><?php endforeach; ?>
+      <?php foreach ($plan['gst'] as $e): ?><tr><td><?= h($e['model']) ?></td><td><?= h($e['name']) ?></td><td>Prices don’t add up (basic <?= h($e['basic']) ?>, with GST <?= h($e['buy']) ?>) — possibly misread, check the file</td></tr><?php endforeach; ?>
+      <?php foreach ($plan['dupes'] as $e): ?><tr><td><?= h($e['model']) ?></td><td><?= h($e['name']) ?></td><td>Appears twice in the list — first one used</td></tr><?php endforeach; ?>
+      <?php foreach ($plan['locked'] as $e): ?><tr><td><?= h($e['modelNumber']) ?></td><td><?= h($e['oldName']) ?></td><td>Old product without a “created” date — your security rules don’t allow updating it here; edit it in the app</td></tr><?php endforeach; ?>
+    </tbody></table></div>
+  </details>
+  <?php endif; ?>
+  <?php endif; ?>
+</section>
+<?php
+page_footer();

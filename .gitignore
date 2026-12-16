@@ -1,3 +1,5 @@
 config.php
 cache/*
 !cache/.htaccess
+data/*
+!data/.htaccess

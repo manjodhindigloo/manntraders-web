@@ -65,3 +65,10 @@ document.addEventListener('click', function (e) {
   boxes.forEach(function (b) { b.addEventListener('change', update); });
   if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); update(); });
 })();
+
+// "Select all" checkboxes for groups: <input class="toggle-all" data-target="cls">
+document.querySelectorAll('.toggle-all').forEach(function (t) {
+  t.addEventListener('change', function () {
+    document.querySelectorAll('.' + t.dataset.target).forEach(function (b) { b.checked = t.checked; });
+  });
+});

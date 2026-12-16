@@ -187,6 +187,46 @@ class Store
         return $n;
     }
 
+    /**
+     * Applies a price-list plan: creates new products and updates purchase /
+     * selling / final price of existing ones. Batches of 200; returns counts.
+     * @return array{created:int, updated:int, error:?string}
+     */
+    public function applyPriceList(array $new, array $changed): array
+    {
+        $created = 0; $updated = 0; $error = null;
+        try {
+            foreach (array_chunk($new, 200) as $chunk) {
+                $writes = [];
+                foreach ($chunk as $it) {
+                    $p = ['docId' => ProductImport::normalizeDocId($it['modelNumber'])];
+                    foreach (ProductImport::FIELDS as $f) $p[$f] = (string) ($it[$f] ?? '');
+                    $writes[] = ProductImport::createWrite($this->fb, $this->storeId, $p);
+                }
+                $this->fb->commit($writes, $this->tok());
+                $created += count($chunk);
+            }
+            foreach (array_chunk($changed, 200) as $chunk) {
+                $writes = [];
+                foreach ($chunk as $it) {
+                    $data = ['purchasePrice' => $it['purchasePrice'], 'sellingPrice' => $it['sellingPrice'], 'finalPrice' => $it['finalPrice']];
+                    $writes[] = [
+                        'update' => ['name' => $this->fb->docName($this->docPath('products', $it['id'])), 'fields' => FirebaseClient::encodeFields($data)],
+                        'updateMask' => ['fieldPaths' => array_keys($data)],
+                        'updateTransforms' => [['fieldPath' => 'UpdatedAt', 'setToServerValue' => 'REQUEST_TIME']],
+                        'currentDocument' => ['exists' => true],
+                    ];
+                }
+                $this->fb->commit($writes, $this->tok());
+                $updated += count($chunk);
+            }
+        } catch (FirebaseException $e) {
+            $error = $e->fbCode === 'PERMISSION_DENIED' ? 'Permission denied by Firebase.' : $e->getMessage();
+        }
+        $this->clearCache();
+        return ['created' => $created, 'updated' => $updated, 'error' => $error];
+    }
+
     // ===================================================== Brands/Categories
 
     /**
