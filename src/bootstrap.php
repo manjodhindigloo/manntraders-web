@@ -16,6 +16,14 @@ if (!is_file($configFile)) {
     exit('Setup needed: copy config.sample.php to config.php and add your Firebase Web API key.');
 }
 $CONFIG = require $configFile;
+
+// Never print PHP notices/deprecations into pages (they break redirects and
+// leak paths). They still go to the server's error log. Set 'debug' => true
+// in config.php while developing to see them on screen.
+if (empty($CONFIG['debug'])) {
+    ini_set('display_errors', '0');
+    ini_set('log_errors', '1');
+}
 date_default_timezone_set((string) ($CONFIG['timezone'] ?? 'Asia/Kolkata'));
 $CONFIG['firebase_api_key'] = trim((string) ($CONFIG['firebase_api_key'] ?? ''), " \t\n\r\0\x0B'\"");
 if ($CONFIG['firebase_api_key'] === '' || str_contains($CONFIG['firebase_api_key'], 'PASTE_')) {

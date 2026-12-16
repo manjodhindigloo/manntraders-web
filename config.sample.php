@@ -17,6 +17,9 @@ return [
     // Shown in the page header
     'app_name'            => 'Mann Traders – Inventory',
 
+    // Show PHP errors on screen (only while developing)
+    'debug'               => false,
+
     // Time zone used to show dates and times
     'timezone'            => 'Asia/Kolkata',
 
