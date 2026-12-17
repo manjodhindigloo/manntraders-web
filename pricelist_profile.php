@@ -88,6 +88,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($req && $p['map'][$field] === '') $errors[] = "Choose the column for “{$label}”.";
     }
     $p['nameTitleCase'] = !empty($_POST['nameTitleCase']);
+    $p['nameTemplate'] = trim(preg_replace('/\s+/u', ' ', (string) ($_POST['nameTemplate'] ?? '')));
+    if ($p['nameTemplate'] !== '') {
+        // a pattern replaces the name pickers, so they're not required
+        $errors = array_values(array_filter($errors, fn($e) => !str_contains($e, 'Product name')));
+        if ($p['map']['name'] === '') $p['map']['name'] = $p['map']['modelNumber'];
+        $known = array_map(fn($h) => PdfTable::norm($h), $headers);
+        foreach (PriceList::patternColumns($p['nameTemplate']) as $col) {
+            if (!in_array(PdfTable::norm($col), $known, true)) $errors[] = "Name pattern: there is no column called “{$col}”.";
+        }
+    }
     if ($p['brand'] === '') $errors[] = 'Enter the brand name.';
     // the same column may fill two fields (Glen: "Product" is both model number and name)
     $p['headers'] = $headers;
@@ -153,6 +163,10 @@ page_header($profile ? 'Edit ' . $profile['brand'] . ' profile' : 'New brand pro
             </select>
           <?php endfor; ?>
           <span class="muted small">No name column? Pick several, e.g. Category + CAP/STAR + COLOR.</span>
+          <label class="pattern">…or a name pattern (optional — overrides the columns above)
+            <input name="nameTemplate" value="<?= h($p['nameTemplate'] ?? '') ?>" placeholder="e.g. Front Load Washing Machine {KG} Kg {MODEL}">
+            <span class="muted small">Put column names in { }. Columns: <?= h(implode(', ', array_map(fn($x) => '{' . $x . '}', array_filter($headers, fn($x) => $x !== PriceList::GROUP_COLUMN && $x !== PriceList::SHEET_COLUMN)))) ?></span>
+          </label>
         </div>
       <?php continue; endif; ?>
         <label><?= h($label) ?><?= $req ? ' *' : '' ?>

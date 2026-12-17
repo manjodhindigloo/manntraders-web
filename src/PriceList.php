@@ -29,7 +29,36 @@ class PriceList
     /** Ready-made profiles offered on the Add/Update Bulk Products page. */
     public static function presets(): array
     {
-        return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset(), 'whirlpool' => self::whirlpoolPreset(), 'voltasbeko' => self::voltasBekoPreset()];
+        return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset(), 'whirlpool' => self::whirlpoolPreset(), 'voltasbeko' => self::voltasBekoPreset(), 'ifb' => self::ifbPreset()];
+    }
+
+    /**
+     * IFB washing machines: PRODUCT (FL/TL) | MODEL | KG | MRP | DP.
+     * Name from a pattern (no name column, unit not in the cells); purchase = DP.
+     */
+    public static function ifbPreset(): array
+    {
+        return [
+            'brand'    => 'IFB',
+            'detect'   => 'IFB',
+            'map'      => [
+                'modelNumber'   => 'MODEL',
+                'name'          => 'MODEL',
+                'purchasePrice' => 'DP',
+                'category'      => 'PRODUCT',
+            ],
+            'nameTemplate'  => 'Front Load Washing Machine {KG} Kg {MODEL}',
+            'titleCase'     => true,
+            'nameTitleCase' => true,
+            'rounding'      => 10,
+            'markup'        => 30,
+            'sellingMode'   => 'markup',
+            'headers'       => ['PRODUCT', 'MODEL', 'KG', 'MRP', 'DP'],
+            'categoryMap'   => [
+                'FL' => ['from' => 'FL', 'to' => 'Washing Machine'],
+                'TL' => ['from' => 'TL', 'to' => 'Washing Machine'],
+            ],
+        ];
     }
 
     /**
@@ -403,7 +432,31 @@ class PriceList
             if (isset($idx[$k])) $cols[$field] = $idx[$k];
             else $missing[] = $header;
         }
+        foreach (self::patternColumns((string) ($profile['nameTemplate'] ?? '')) as $h) {
+            if (!isset($idx[PdfTable::norm($h)])) $missing[] = $h;
+        }
         return [$cols, $missing];
+    }
+
+    /** Column names used in a name pattern like "Front Load Washing Machine {KG} Kg {MODEL}". */
+    public static function patternColumns(string $tpl): array
+    {
+        preg_match_all('/\{([^{}]+)\}/', $tpl, $m);
+        return array_values(array_unique(array_map('trim', $m[1])));
+    }
+
+    /** Fills a name pattern with the row's values; tidies spaces. */
+    public static function fillPattern(array $profile, array $row, array $headers): string
+    {
+        $idx = [];
+        foreach ($headers as $i => $h) $idx[PdfTable::norm($h)] = $i;
+        $name = preg_replace_callback('/\{([^{}]+)\}/', function ($m) use ($idx, $row) {
+            $i = $idx[PdfTable::norm(trim($m[1]))] ?? null;
+            $v = $i === null ? '' : trim((string) ($row[$i] ?? ''));
+            return SheetReader::normalizeNumber($v);
+        }, (string) $profile['nameTemplate']);
+        $name = trim(preg_replace('/\s+/u', ' ', $name), " -–—");
+        return !empty($profile['nameTitleCase']) ? self::titleCase($name) : $name;
     }
 
     /** Best profile for a file (see detectHow()). */
@@ -449,9 +502,11 @@ class PriceList
         $s = trim(preg_replace('/\s+/', ' ', $s));
         return preg_replace_callback('/(?<![0-9A-Za-z])[A-Za-z][A-Za-z\']*/', function ($m) use ($keep) {
             $w = $m[0];
+            // already mixed case (e.g. "Kg", "Inox", "iPhone"): leave as written
+            if (preg_match('/[a-z]/', $w) && preg_match('/[A-Z]/', $w)) return $w;
             $up = strtoupper($w);
             if (in_array($up, $keep, true)) return $up;
-            if (strlen($w) <= 3 && !preg_match('/[AEIOUY]/i', $w)) return $up; // e.g. "CT", "PTC"
+            if (strlen($w) <= 5 && !preg_match('/[AEIOUY]/i', $w)) return $up; // e.g. "CT", "PTC", "SSLC"
             return ucfirst(strtolower($w));
         }, $s);
     }
@@ -592,7 +647,9 @@ class PriceList
             }
 
             $category = self::category($profile, $get($r, 'category'), $catSpelling);
-            if (is_array($cols['name'] ?? null)) {
+            if (trim((string) ($profile['nameTemplate'] ?? '')) !== '') {
+                $name = self::fillPattern($profile, $r, $table['headers']);
+            } elseif (is_array($cols['name'] ?? null)) {
                 $name = self::builtName($profile, $r, $cols, $category);
             }
 

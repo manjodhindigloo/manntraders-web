@@ -190,7 +190,7 @@ page_header('Add/Update Bulk Products', 'prices');
         <tr>
           <td><strong><?= h($p['brand']) ?></strong></td>
           <td><?= h($p['map']['modelNumber'] ?? '–') ?></td>
-          <td><?= h(is_array($p['map']['name'] ?? null) ? implode(' + ', $p['map']['name']) : ($p['map']['name'] ?? '–')) ?></td>
+          <td><?= h(trim((string) ($p['nameTemplate'] ?? '')) !== '' ? $p['nameTemplate'] : (is_array($p['map']['name'] ?? null) ? implode(' + ', $p['map']['name']) : ($p['map']['name'] ?? '–'))) ?></td>
           <td><?= h($p['map']['purchasePrice'] ?? '–') ?></td>
           <td><?= h(($p['map']['category'] ?? '') ?: '–') ?></td>
           <td class="num">₹<?= (int) ($p['rounding'] ?? 10) ?></td>

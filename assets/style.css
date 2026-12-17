@@ -245,3 +245,4 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .modal-notice .modal-actions { justify-content: center; }
 .modal-notice .modal-msg.small { font-size: 13px; margin-top: -8px; }
 .notice-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--warn-bg); color: var(--warn); font-weight: 800; font-size: 22px; display: grid; place-items: center; margin: 0 auto 10px; }
+.name-parts .pattern { margin: 6px 0 0; font-weight: 600; } .name-parts .pattern input { margin-top: 4px; }
