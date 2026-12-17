@@ -259,7 +259,7 @@ function page_header(string $title, string $active = ''): void
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1d4ed8">
 <title><?= h($title) ?> · <?= h(cfg('app_name')) ?></title>
-<link rel="stylesheet" href="assets/style.css?v=2">
+<link rel="stylesheet" href="assets/style.css?v=3">
 </head>
 <body>
 <header class="topbar">
@@ -269,7 +269,7 @@ function page_header(string $title, string $active = ''): void
       <button class="menu-btn" type="button" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
       <div class="who">
         <span class="store"><?php if (!empty($u['isAdmin'])): ?><a class="store-link" href="settings.php" title="Store settings"><?= h($u['storeName']) ?></a><?php else: ?><?= h($u['storeName']) ?><?php endif; ?><small><?= !empty($u['isAdmin']) ? 'Store admin' : 'Store staff' ?></small></span>
-        <a class="btn btn-ghost btn-sm" href="logout.php">Log out</a>
+        <a class="btn btn-ghost btn-sm" href="logout.php" data-confirm="Are you sure you want to log out?" data-confirm-title="Log out" data-confirm-ok="Log out">Log out</a>
       </div>
     <?php endif; ?>
   </div>
@@ -279,7 +279,7 @@ function page_header(string $title, string $active = ''): void
         if ($adminOnly && empty($u['isAdmin'])) continue; ?>
       <a href="<?= $href ?>" class="<?= $active === $key ? 'active' : '' ?>"><?= h($label) ?></a>
     <?php endforeach; ?>
-    <a href="logout.php" class="only-mobile">Log out</a>
+    <a href="logout.php" class="only-mobile" data-confirm="Are you sure you want to log out?" data-confirm-title="Log out" data-confirm-ok="Log out">Log out</a>
   </nav>
   <?php endif; ?>
 </header>
@@ -292,7 +292,7 @@ function page_header(string $title, string $active = ''): void
 function page_footer(string $extraScripts = ''): void
 {
     ?></main>
-<script src="assets/app.js?v=2"></script>
+<script src="assets/app.js?v=3"></script>
 <?= $extraScripts ?>
 </body>
 </html><?php

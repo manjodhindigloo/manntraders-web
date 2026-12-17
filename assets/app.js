@@ -44,11 +44,64 @@
   });
 })();
 
-// Confirm dangerous actions: <button data-confirm="...">
-document.addEventListener('click', function (e) {
-  var b = e.target.closest('[data-confirm]');
-  if (b && !window.confirm(b.getAttribute('data-confirm'))) { e.preventDefault(); e.stopPropagation(); }
-}, true);
+// Confirmation popup for links and buttons: <a|button data-confirm="Question?"
+//   data-confirm-title="Title" data-confirm-ok="Button text">
+(function () {
+  var dlg = null;
+  function build() {
+    dlg = document.createElement('div');
+    dlg.className = 'modal-backdrop';
+    dlg.hidden = true;
+    dlg.innerHTML =
+      '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">' +
+      '<h2 id="modal-title"></h2><p class="modal-msg"></p>' +
+      '<div class="modal-actions"><button type="button" class="btn btn-ghost" data-act="cancel">Cancel</button>' +
+      '<button type="button" class="btn btn-primary" data-act="ok">OK</button></div></div>';
+    document.body.appendChild(dlg);
+  }
+  function ask(el, onOk) {
+    if (!dlg) build();
+    var danger = el.classList.contains('btn-danger') || /delete|turn all off/i.test(el.getAttribute('data-confirm'));
+    dlg.querySelector('#modal-title').textContent = el.getAttribute('data-confirm-title') || 'Please confirm';
+    dlg.querySelector('.modal-msg').textContent = el.getAttribute('data-confirm');
+    var ok = dlg.querySelector('[data-act=ok]');
+    var cancel = dlg.querySelector('[data-act=cancel]');
+    ok.textContent = el.getAttribute('data-confirm-ok') || (danger ? 'Delete' : 'OK');
+    ok.className = 'btn ' + (danger ? 'btn-danger-solid' : 'btn-primary');
+    var last = document.activeElement;
+    function close(result) {
+      dlg.hidden = true;
+      document.removeEventListener('keydown', onKey, true);
+      ok.onclick = cancel.onclick = dlg.onclick = null;
+      if (last && last.focus) last.focus();
+      if (result) onOk();
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(false); }
+      if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === ok ? cancel : ok).focus(); }
+    }
+    ok.onclick = function () { close(true); };
+    cancel.onclick = function () { close(false); };
+    dlg.onclick = function (e) { if (e.target === dlg) close(false); };
+    document.addEventListener('keydown', onKey, true);
+    dlg.hidden = false;
+    ok.focus();
+  }
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest('[data-confirm]');
+    if (!el) return;
+    if (el.dataset.confirmed === '1') { delete el.dataset.confirmed; return; }   // second, real click
+    e.preventDefault();
+    e.stopPropagation();
+    ask(el, function () {
+      if (el.tagName === 'A') { window.location.href = el.href; return; }
+      el.dataset.confirmed = '1';
+      var form = el.form || el.closest('form');
+      if (form && form.requestSubmit) form.requestSubmit(el.type === 'submit' ? el : undefined);
+      else el.click();
+    });
+  }, true);
+})();
 
 // Products page: select rows for bulk delete
 (function () {

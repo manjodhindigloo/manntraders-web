@@ -232,3 +232,12 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .store-id { margin: 6px 0 4px; } .store-id code { font-size: 14px; padding: 8px 12px; display: inline-block; }
 .narrow-field { max-width: 420px; }
 .name-parts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; } .name-parts select { margin: 0; } .name-parts .lbl { margin-bottom: 0; }
+
+/* ---------- confirmation popup ---------- */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+.modal-backdrop[hidden] { display: none; }
+.modal { background: #fff; border-radius: 16px; padding: 22px 22px 18px; width: 100%; max-width: 380px; box-shadow: 0 20px 50px rgba(15, 23, 42, .25); }
+.modal h2 { margin: 0 0 6px; font-size: 18px; }
+.modal-msg { margin: 0 0 18px; color: var(--muted); }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.btn-danger-solid { background: var(--bad); color: #fff; } .btn-danger-solid:hover { background: #991b1b; }
