@@ -18,12 +18,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect('settings.php');
     } else {
         try {
-            store()->updateStoreName($name);
+            $changed = store()->updateStoreName($name);
             $_SESSION['user']['storeName'] = $name;
+            if (!$changed) {
+                flash('success', 'No change — the store name is already “' . $name . '”.');
+                redirect('settings.php');
+            }
             flash('success', 'Store name changed to “' . $name . '”. It now shows here and in the mobile app (other people see it within an hour, or when they next log in).');
             redirect('settings.php');
-        } catch (FirebaseException $e) {
-            if ($e->fbCode === 'PERMISSION_DENIED') {
+        } catch (FirebaseException | RuntimeException $e) {
+            if ($e instanceof FirebaseException && $e->fbCode === 'PERMISSION_DENIED') {
                 $needsRule = true;
                 $error = 'Firebase did not allow this change. Your Firebase security rules need one small addition (see below) before store admins can rename their store.';
             } else {
@@ -58,11 +62,16 @@ page_header('Store settings', 'settings');
       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive'])
       && request.resource.data.isActive is bool)
   || (isStoreAdmin(storeId)
-      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName'])
+      && request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['storeName', 'originalName', 'StoreNameUpdatedAt'])
       && request.resource.data.storeName is string
       && request.resource.data.storeName.size() >= 2
-      && request.resource.data.storeName.size() <= 60);</pre>
-    <p class="muted small">This lets a store admin change only their own store’s name — nothing else about the store. Click <strong>Publish</strong>, then try again.</p>
+      && request.resource.data.storeName.size() <= 60
+      && request.resource.data.StoreNameUpdatedAt == request.time
+      && (request.resource.data.get('originalName', '') == resource.data.get('originalName', '')
+          || (resource.data.get('originalName', '') == ''
+              && request.resource.data.originalName == resource.data.storeName)));</pre>
+    <p class="muted small">This lets a store admin change only their own store’s name. The first rename also saves the name the store was created with in <code>originalName</code> (it can never be changed afterwards), and every rename records <code>StoreNameUpdatedAt</code>. Nothing else about the store can be changed. Click <strong>Publish</strong>, then try again.</p>
   </div>
   <?php endif; ?>
 </section>

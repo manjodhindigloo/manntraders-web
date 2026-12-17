@@ -92,6 +92,18 @@ class FirebaseClient
         return self::decodeFields($r['fields'] ?? []);
     }
 
+    /** Like getDocument() but also returns Firestore's updateTime (for safe updates). */
+    public function getDocumentWithMeta(string $path, string $idToken): ?array
+    {
+        try {
+            $r = $this->request('GET', $this->docsUrl() . '/' . $path, null, $idToken);
+        } catch (FirebaseException $e) {
+            if ($e->getCode() === 404) return null;
+            throw $e;
+        }
+        return ['fields' => self::decodeFields($r['fields'] ?? []), 'updateTime' => (string) ($r['updateTime'] ?? '')];
+    }
+
     /**
      * Lists every document in a collection (handles paging).
      * Returns [ docId => decodedFields ].

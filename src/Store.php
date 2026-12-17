@@ -227,17 +227,47 @@ class Store
         return ['created' => $created, 'updated' => $updated, 'error' => $error];
     }
 
-    /** Renames the store (stores/{storeId}.storeName) — the only field changed. */
-    public function updateStoreName(string $name): void
+    /**
+     * Renames the store. Writes only:
+     *  - storeName
+     *  - originalName  = the old name, but ONLY if originalName is missing or empty
+     *                    (so it always keeps the name the super admin created)
+     *  - StoreNameUpdatedAt = server time
+     * The store is read fresh from Firebase, and the write only succeeds if the
+     * store hasn't changed since that read (retried once).
+     * @return bool false when the name is already the same (nothing written)
+     */
+    public function updateStoreName(string $name): bool
     {
-        $this->fb->commit([[
-            'update' => [
-                'name' => $this->fb->docName('stores/' . $this->storeId),
-                'fields' => FirebaseClient::encodeFields(['storeName' => $name]),
-            ],
-            'updateMask' => ['fieldPaths' => ['storeName']],
-            'currentDocument' => ['exists' => true],
-        ]], $this->tok());
+        for ($attempt = 0; $attempt < 2; $attempt++) {
+            $doc = $this->fb->getDocumentWithMeta('stores/' . rawurlencode($this->storeId), $this->tok());
+            if ($doc === null) throw new RuntimeException('Store not found.');
+            $current = trim((string) ($doc['fields']['storeName'] ?? ''));
+            $original = trim((string) ($doc['fields']['originalName'] ?? ''));
+            if ($current === $name) return false;
+
+            $data = ['storeName' => $name];
+            if ($original === '' && $current !== '') $data['originalName'] = $current;
+
+            $write = [
+                'update' => [
+                    'name' => $this->fb->docName('stores/' . $this->storeId),
+                    'fields' => FirebaseClient::encodeFields($data),
+                ],
+                'updateMask' => ['fieldPaths' => array_keys($data)],
+                'updateTransforms' => [['fieldPath' => 'StoreNameUpdatedAt', 'setToServerValue' => 'REQUEST_TIME']],
+                'currentDocument' => $doc['updateTime'] !== '' ? ['updateTime' => $doc['updateTime']] : ['exists' => true],
+            ];
+            try {
+                $this->fb->commit([$write], $this->tok());
+                return true;
+            } catch (FirebaseException $e) {
+                // someone else changed the store between our read and write: read again once
+                if ($attempt === 0 && in_array($e->fbCode, ['FAILED_PRECONDITION', 'ABORTED'], true)) continue;
+                throw $e;
+            }
+        }
+        return false;
     }
 
     // ===================================================== Brands/Categories

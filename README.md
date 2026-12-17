@@ -134,11 +134,21 @@ allow update: if (isSuperAdmin()
       && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive'])
       && request.resource.data.isActive is bool)
   || (isStoreAdmin(storeId)
-      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName'])
+      && request.resource.data.diff(resource.data).affectedKeys()
+           .hasOnly(['storeName', 'originalName', 'StoreNameUpdatedAt'])
       && request.resource.data.storeName is string
       && request.resource.data.storeName.size() >= 2
-      && request.resource.data.storeName.size() <= 60);
+      && request.resource.data.storeName.size() <= 60
+      && request.resource.data.StoreNameUpdatedAt == request.time
+      && (request.resource.data.get('originalName', '') == resource.data.get('originalName', '')
+          || (resource.data.get('originalName', '') == ''
+              && request.resource.data.originalName == resource.data.storeName)));
 ```
+
+What a rename saves in `stores/{storeId}`:
+- `storeName`: the new name.
+- `originalName`: the name the store had before its **first** rename, i.e. the name the super admin created it with. It's written only when the field is missing or empty, and never changed afterwards. The rule above enforces this too.
+- `StoreNameUpdatedAt`: server time of the latest rename.
 
 Edit the rules in the console rather than deploying the repo's `firestore.rules` file: your live rules already differ from it. For example, the app's super-admin screen creates stores, which the repo file doesn't allow.
 
