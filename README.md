@@ -197,7 +197,7 @@ pricelists.php    → Add/Update Bulk Products: upload a brand price list + your
 pricelist_profile.php → set up / edit a brand profile (column map)
 pricelist_preview.php → check new / changed / unchanged before applying
 pricelist_apply.php   → saves the selected changes
-scan.php          → camera QR scanner / lookup
+scan.php          → camera QR scanner / lookup (hidden unless 'show_scan' => true in config.php)
 upload.php        → old address, redirects to Add/Update Bulk Products
 src/              → Firebase REST client, Store data layer, xlsx/csv reader, import rules
 assets/           → CSS, JS; assets/vendor has the QR libraries (MIT / Apache-2.0)

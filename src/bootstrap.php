@@ -138,6 +138,12 @@ function require_admin(): array
     return $u;
 }
 
+/** Is the Scan QR page switched on? ('show_scan' in config.php, off by default) */
+function scan_enabled(): bool
+{
+    return !empty(cfg('show_scan'));
+}
+
 function is_admin(): bool
 {
     return !empty($_SESSION['user']['isAdmin']);
@@ -248,9 +254,11 @@ function page_header(string $title, string $active = ''): void
         'add'       => ['product_edit.php', 'Add product', true],
         'prices'    => ['pricelists.php', 'Add/Update Bulk Products', true],
         'catalog'   => ['catalog.php', 'Brands & categories', true],
-        'scan'      => ['scan.php', 'Scan QR', false],
         'settings'  => ['settings.php', 'Store settings', true],
     ];
+    if (scan_enabled()) {
+        $nav = array_slice($nav, 0, -1, true) + ['scan' => ['scan.php', 'Scan QR', false]] + array_slice($nav, -1, 1, true);
+    }
     ?><!DOCTYPE html>
 <html lang="en">
 <head>

@@ -72,7 +72,7 @@ page_header($p['name'], 'products');
 
   <section class="card" id="qr">
     <h2>QR code label</h2>
-    <p class="muted small">Same QR as the app — scanning it in the app or on the Scan page opens this product.</p>
+    <p class="muted small">Same QR as the app — scanning it in the app<?= scan_enabled() ? ' or on the Scan page' : '' ?> opens this product.</p>
     <div class="label" id="label">
       <div class="label-qr" id="qrcode" data-qr="<?= h($qrData) ?>"></div>
       <div class="label-name"><?= h($p['name']) ?></div>

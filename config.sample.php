@@ -17,6 +17,9 @@ return [
     // Shown in the page header
     'app_name'            => 'Inventory Management',
 
+    // Show the "Scan QR" page on the website (hidden for now)
+    'show_scan'           => false,
+
     // Show PHP errors on screen (only while developing)
     'debug'               => false,
 

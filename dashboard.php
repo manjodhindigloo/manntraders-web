@@ -42,7 +42,7 @@ page_header('Dashboard', 'dashboard');
       <a class="btn btn-primary" href="product_edit.php">+ Add product</a>
       <a class="btn btn-ghost" href="pricelists.php">Add/Update Bulk Products</a>
     <?php endif; ?>
-    <a class="btn btn-ghost" href="scan.php">Scan QR</a>
+    <?php if (scan_enabled()): ?><a class="btn btn-ghost" href="scan.php">Scan QR</a><?php endif; ?>
   </div>
 </section>
 

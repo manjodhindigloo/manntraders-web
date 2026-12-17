@@ -2,6 +2,9 @@
 declare(strict_types=1);
 require __DIR__ . '/src/bootstrap.php';
 $user = require_login();
+if (!scan_enabled()) {
+    redirect('dashboard.php');   // Scan QR is switched off ('show_scan' in config.php)
+}
 
 // Lookup (from camera result or typed code)
 $code = trim((string) ($_GET['code'] ?? ''));
