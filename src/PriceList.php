@@ -319,24 +319,38 @@ class PriceList
         return [$cols, $missing];
     }
 
-    /** Best profile for a file: brand keyword in the text + all its columns present. */
+    /** Best profile for a file (see detectHow()). */
     public static function detect(array $profiles, array $table): ?string
+    {
+        return self::detectHow($profiles, $table)[0];
+    }
+
+    /**
+     * Which profile fits this file, and how it was recognised:
+     *  1. 'keyword' — all its columns are present AND its brand word is in the file
+     *     (sheet text or file name); best column match wins
+     *  2. 'columns' — no brand word found, but exactly one profile has all its
+     *     columns in this file (e.g. the file was renamed to "Book1.xlsx")
+     * @return array{0:?string, 1:string, 2:int}  [profile id, 'keyword'|'columns'|'none', number of profiles whose columns match]
+     */
+    public static function detectHow(array $profiles, array $table): array
     {
         $text = strtoupper($table['text'] . ' ' . implode(' ', $table['headers']));
         $best = null;
         $bestScore = 0;
+        $byColumns = [];
         foreach ($profiles as $id => $p) {
             [$cols, $missing] = self::resolveColumns($p, $table['headers']);
             if ($missing || !isset($cols['modelNumber'], $cols['purchasePrice'])) continue;
-            $score = count($cols);
+            $byColumns[] = $id;
             $kw = trim(strtoupper((string) ($p['detect'] ?? '')));
-            if ($kw !== '') {
-                if (!str_contains($text, $kw)) continue;
-                $score += 10;
-            }
+            if ($kw !== '' && !str_contains($text, $kw)) continue;
+            $score = count($cols) + ($kw !== '' ? 10 : 0);
             if ($score > $bestScore) { $bestScore = $score; $best = $id; }
         }
-        return $best;
+        if ($best !== null) return [$best, 'keyword', count($byColumns)];
+        if (count($byColumns) === 1) return [$byColumns[0], 'columns', 1];
+        return [null, 'none', count($byColumns)];
     }
 
     // ================================================================ Values

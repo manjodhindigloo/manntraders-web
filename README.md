@@ -106,7 +106,7 @@ A ready-made **Whirlpool** profile is available too, for lists like *Whirlpool_P
 | purchasePrice | NLC (net landing cost) |
 | category | Category, renamed to the app's categories: Direct Cool / Frost Free → **Refrigerator**, Semi / Fully Automatic → **Washing Machine**, Micro Wave → **Microwave Oven** (editable in the profile's rename table) |
 
-Whirlpool lists have no selling-price column, so the selling price always uses the markup %. The sheet itself doesn't mention Whirlpool, so auto-detect relies on **"Whirlpool" in the file name**. If you rename the file, pick the Whirlpool profile from the dropdown.
+Whirlpool lists have no selling-price column, so the selling price always uses the markup %. The sheet itself doesn't mention Whirlpool. If "Whirlpool" isn't in the file name either (e.g. `Book1.xlsx`), the profile is still picked when its columns match and no other profile does; the preview then asks you to confirm the brand.
 
 **Selling price, chosen at each upload:** either *purchase + markup %* (rounded up to ₹10), or *the list's own selling price* (e.g. Glen's Customer Pays, used as printed). The second option works for profiles that have a selling-price column. You can switch on the preview page, and the profile remembers your last choice.
 

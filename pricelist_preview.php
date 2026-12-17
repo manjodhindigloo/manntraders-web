@@ -86,6 +86,9 @@ page_header('Check price list', 'prices');
       <a href="pricelist_profile.php?id=<?= urlencode($pl['profile']) ?>&amp;from=upload">Fix the profile</a>.</div>
   <?php else: ?>
 
+  <?php if (($pl['detectedBy'] ?? '') === 'columns'): ?>
+    <div class="alert alert-warn">The file doesn’t mention <?= h($profile['brand']) ?>, so the <strong><?= h($profile['brand']) ?></strong> profile was picked because the columns match. Please check this really is a <?= h($profile['brand']) ?> price list before applying — if not, go back and choose the right brand.</div>
+  <?php endif; ?>
   <?php if (count($sheetInfo) > 1): ?>
   <form method="get" class="sheet-pick">
     <input type="hidden" name="sheets_form" value="1">

@@ -61,7 +61,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         $profiles = PriceList::profiles($uid);
         $chosen = (string) ($_POST['profile'] ?? 'auto');
-        $pid = $chosen === 'auto' ? PriceList::detect($profiles, $table) : (isset($profiles[$chosen]) ? $chosen : null);
+        $how = 'chosen';
+        $matches = 0;
+        if ($chosen === 'auto') {
+            [$pid, $how, $matches] = PriceList::detectHow($profiles, $table);
+        } else {
+            $pid = isset($profiles[$chosen]) ? $chosen : null;
+        }
 
         $_SESSION['pl'] = [
             'file'    => $name,
@@ -70,11 +76,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'markup'  => (float) $markup,
             'mode'    => $mode,
             'profile' => $pid,
+            'detectedBy' => $how,
         ];
         if ($pid === null) {
-            flash('success', $chosen === 'auto'
-                ? 'This looks like a new brand. Tell us once which column is which — it will be remembered next time.'
-                : 'Check the column choices for this file.');
+            if ($chosen !== 'auto') {
+                flash('success', 'Check the column choices for this file.');
+            } elseif ($matches > 1) {
+                flash('error', 'More than one of your brand profiles fits this file, so the brand couldn’t be chosen automatically. Go back and pick the brand under “Brand profile”, or set it up below.');
+            } elseif ($profiles) {
+                flash('success', 'None of your brand profiles (' . implode(', ', array_map(fn($p) => $p['brand'], $profiles)) . ') fits this file’s columns. If it’s a new brand, tell us once which column is which — it will be remembered. If it belongs to one of those brands, go back and pick it under “Brand profile”.');
+            } else {
+                flash('success', 'This looks like a new brand. Tell us once which column is which — it will be remembered next time.');
+            }
             redirect('pricelist_profile.php?from=upload');
         }
         redirect('pricelist_preview.php');
