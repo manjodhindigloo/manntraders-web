@@ -9,9 +9,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
 
     if ($action === 'preset') {
+        $preset = PriceList::presets()[(string) ($_POST['preset'] ?? '')] ?? null;
         try {
-            PriceList::saveProfile($uid, PriceList::sunflamePreset());
-            flash('success', 'Sunflame profile added. You can now upload Sunflame price lists.');
+            if (!$preset) throw new InvalidArgumentException('Unknown ready-made profile.');
+            PriceList::saveProfile($uid, $preset);
+            flash('success', $preset['brand'] . ' profile added. You can now upload ' . $preset['brand'] . ' price lists.');
         } catch (Throwable $e) {
             flash('error', $e->getMessage());
         }
@@ -37,7 +39,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             flash('error', 'Upload a .pdf, .xlsx or .csv price list.');
             redirect('pricelists.php');
         }
+        $mode = ($_POST['mode'] ?? 'markup') === 'column' ? 'column' : 'markup';
         $markup = str_replace(',', '.', trim((string) ($_POST['markup'] ?? '')));
+        if ($mode === 'column' && $markup === '') $markup = '0';
         if (!is_numeric($markup) || (float) $markup < 0 || (float) $markup > 500) {
             flash('error', 'Enter the markup % (for example 30).');
             redirect('pricelists.php');
@@ -64,6 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'table'   => $table,
             'date'    => PriceList::effectiveDate($table['text']),
             'markup'  => (float) $markup,
+            'mode'    => $mode,
             'profile' => $pid,
         ];
         if ($pid === null) {
@@ -77,8 +82,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $profiles = PriceList::profiles($uid);
-$hasSunflame = false;
-foreach ($profiles as $p) if (strcasecmp($p['brand'], 'Sunflame') === 0) $hasSunflame = true;
+$have = array_map(fn($p) => strtolower($p['brand']), $profiles);
+$missingPresets = array_filter(PriceList::presets(), fn($pr) => !in_array(strtolower($pr['brand']), $have, true));
 $lastMarkup = $profiles ? (reset($profiles)['markup'] ?? 30) : 30;
 
 page_header('Price lists', 'prices');
@@ -102,20 +107,27 @@ page_header('Price lists', 'prices');
         <?php foreach ($profiles as $id => $p): ?><option value="<?= h($id) ?>"><?= h($p['brand']) ?></option><?php endforeach; ?>
       </select>
     </label>
-    <label>Markup on purchase price (%)
-      <input name="markup" value="<?= h((string) $lastMarkup) ?>" inputmode="decimal" required>
+    <div class="sell-mode">
+      <span class="lbl">Selling price</span>
+      <label class="check"><input type="radio" name="mode" value="markup" checked> Purchase + markup %</label>
+      <label class="check"><input type="radio" name="mode" value="column"> Use the list’s selling price (e.g. Glen “Customer Pays”)</label>
+    </div>
+    <label>Markup %
+      <input name="markup" value="<?= h((string) $lastMarkup) ?>" inputmode="decimal">
     </label>
     <button class="btn btn-primary btn-lg" type="submit">Read price list</button>
   </form>
-  <p class="muted small">Selling price = purchase price + markup %, rounded up to the next ₹10 (per profile). You’ll see every change before anything is saved.</p>
+  <p class="muted small">Markup: selling price = purchase price + markup %, rounded up to the next ₹10 (per profile). List’s selling price: the price printed in the list is used as it is — only for profiles that have a selling-price column. You’ll see every change before anything is saved.</p>
 </section>
 
 <section class="card">
   <div class="row-between">
     <div><h2>Your brand profiles</h2><p class="muted small">A profile remembers which column of a brand’s list is the model number, name, price and category. Only you see your profiles.</p></div>
-    <?php if (!$hasSunflame): ?>
-    <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="preset"><button class="btn btn-ghost btn-sm">+ Add ready-made Sunflame profile</button></form>
-    <?php endif; ?>
+    <div class="quick">
+    <?php foreach ($missingPresets as $key => $pr): ?>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="preset"><input type="hidden" name="preset" value="<?= h($key) ?>"><button class="btn btn-ghost btn-sm">+ Add ready-made <?= h($pr['brand']) ?> profile</button></form>
+    <?php endforeach; ?>
+    </div>
   </div>
   <?php if (!$profiles): ?>
     <p class="empty">No profiles yet. Upload a price list above — if the brand is new you’ll be asked to match its columns once.</p>

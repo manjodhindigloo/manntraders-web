@@ -15,10 +15,14 @@ if (!$profile) {
     redirect('pricelists.php');
 }
 
-// Recalculate with a different markup
+// Recalculate with a different markup / selling-price method
 if (isset($_GET['markup']) && is_numeric(str_replace(',', '.', $_GET['markup']))) {
     $_SESSION['pl']['markup'] = $pl['markup'] = (float) str_replace(',', '.', $_GET['markup']);
 }
+if (isset($_GET['mode'])) {
+    $_SESSION['pl']['mode'] = $pl['mode'] = $_GET['mode'] === 'column' ? 'column' : 'markup';
+}
+$hasSellCol = !empty($profile['map']['sellingPrice']);
 
 try {
     $products = store()->products(true);
@@ -26,8 +30,9 @@ try {
     flash('error', 'Could not load your products: ' . fb_error($e));
     redirect('pricelists.php');
 }
-$plan = PriceList::plan($profile, $pl['table'], (float) $pl['markup'], $products);
-$_SESSION['pl']['plan'] = ['new' => $plan['new'], 'changed' => $plan['changed'], 'markup' => $pl['markup']];
+$plan = PriceList::plan($profile, $pl['table'], (float) $pl['markup'], $products, (string) ($pl['mode'] ?? 'markup'));
+$mode = $plan['mode'] ?? 'markup';
+$_SESSION['pl']['plan'] = ['new' => $plan['new'], 'changed' => $plan['changed'], 'markup' => $pl['markup'], 'mode' => $mode];
 
 $m = fn($v) => Store::money((string) $v);
 $pct = function ($old, $new) {
@@ -49,6 +54,14 @@ page_header('Check price list', 'prices');
       <p class="muted"><strong><?= h($pl['file']) ?></strong><?= $pl['date'] ? ' · effective ' . h($pl['date']) : '' ?> · <?= (int) $plan['rows'] ?> rows read</p>
     </div>
     <form method="get" class="markup-form">
+      <?php if ($hasSellCol): ?>
+      <label>Selling price
+        <select name="mode">
+          <option value="markup" <?= $mode === 'markup' ? 'selected' : '' ?>>Purchase + markup %</option>
+          <option value="column" <?= $mode === 'column' ? 'selected' : '' ?>>List’s “<?= h($profile['map']['sellingPrice']) ?>”</option>
+        </select>
+      </label>
+      <?php endif; ?>
       <label>Markup %<input name="markup" value="<?= h((string) $pl['markup']) ?>" inputmode="decimal"></label>
       <button class="btn btn-ghost btn-sm">Recalculate</button>
     </form>
@@ -59,7 +72,10 @@ page_header('Check price list', 'prices');
       <a href="pricelist_profile.php?id=<?= urlencode($pl['profile']) ?>&amp;from=upload">Fix the profile</a>.</div>
   <?php else: ?>
 
-  <p class="muted small">Selling price = purchase + <?= h((string) $pl['markup']) ?>%, rounded up to the next ₹<?= (int) ($profile['rounding'] ?? 10) ?>. Final price keeps each product’s existing discount.
+  <?php if (($pl['mode'] ?? '') === 'column' && !$hasSellCol): ?>
+    <div class="alert alert-warn">The <?= h($profile['brand']) ?> profile has no selling-price column, so markup % is used. Add one in the profile to use the list’s own price.</div>
+  <?php endif; ?>
+  <p class="muted small"><?php if ($mode === 'column'): ?>Selling price = the list’s “<?= h($profile['map']['sellingPrice']) ?>” price, as printed.<?php else: ?>Selling price = purchase + <?= h((string) $pl['markup']) ?>%, rounded up to the next ₹<?= (int) ($profile['rounding'] ?? 10) ?>.<?php endif; ?> Final price keeps each product’s existing discount.
     <a href="pricelist_profile.php?id=<?= urlencode($pl['profile']) ?>&amp;from=upload">Rename categories / edit profile</a></p>
 
   <div class="stats">
@@ -150,7 +166,7 @@ page_header('Check price list', 'prices');
     <summary>Skipped rows (<?= $probs ?>)</summary>
     <div class="tbl-wrap"><table class="tbl"><tbody>
       <?php foreach ($plan['errors'] as $e): ?><tr><td>Row <?= (int) $e['row'] ?></td><td><?= h($e['model'] . ' ' . $e['name']) ?></td><td><?= h($e['msg']) ?></td></tr><?php endforeach; ?>
-      <?php foreach ($plan['gst'] as $e): ?><tr><td><?= h($e['model']) ?></td><td><?= h($e['name']) ?></td><td>Prices don’t add up (basic <?= h($e['basic']) ?>, with GST <?= h($e['buy']) ?>) — possibly misread, check the file</td></tr><?php endforeach; ?>
+      <?php foreach ($plan['gst'] as $e): ?><tr><td><?= h($e['model']) ?></td><td><?= h($e['name']) ?></td><td>Prices don’t add up (<?= h($e['why']) ?>) — possibly misread, check the file</td></tr><?php endforeach; ?>
       <?php foreach ($plan['dupes'] as $e): ?><tr><td><?= h($e['model']) ?></td><td><?= h($e['name']) ?></td><td>Appears twice in the list — first one used</td></tr><?php endforeach; ?>
       <?php foreach ($plan['locked'] as $e): ?><tr><td><?= h($e['modelNumber']) ?></td><td><?= h($e['oldName']) ?></td><td>Old product without a “created” date — your security rules don’t allow updating it here; edit it in the app</td></tr><?php endforeach; ?>
     </tbody></table></div>

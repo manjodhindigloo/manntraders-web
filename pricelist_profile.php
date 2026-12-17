@@ -33,10 +33,12 @@ $guess = function (array $words) use ($headers) {
 $p = $profile ?? [
     'brand' => '', 'detect' => '', 'titleCase' => true, 'rounding' => 10, 'markup' => $pl['markup'] ?? 30,
     'map' => [
-        'modelNumber'   => $guess(['SAP CODE', 'MODEL', 'ITEM CODE', 'CODE', 'SKU']),
-        'name'          => $guess(['DESCRIPTION', 'PRODUCT NAME', 'NAME', 'ITEM']),
-        'purchasePrice' => $guess(['WITH GST', 'NET', 'DEALER', 'RETAILER PRICE', 'DP', 'PRICE']),
-        'category'      => $guess(['SUB CATEGORY', 'CATEGORY', 'PRODUCT GROUP']),
+        'modelNumber'   => $guess(['SAP CODE', 'MODEL', 'ITEM CODE', 'CODE', 'SKU', 'PRODUCT']),
+        'name'          => $guess(['DESCRIPTION', 'PRODUCT NAME', 'NAME', 'ITEM', 'PRODUCT']),
+        'purchasePrice' => $guess(['WITH GST', 'DEALER COST', 'NET', 'COST', 'DEALER PRICE', 'RETAILER PRICE', 'DP', 'PRICE']),
+        'category'      => $guess(['SUB CATEGORY', 'CATEGORY', 'PRODUCT GROUP', 'GROUP HEADING']),
+        'sellingPrice'  => $guess(['CUSTOMER PAYS', 'SELLING PRICE', 'NET SELLING']),
+        '_margin'       => $guess(['DEALER MARGIN', 'MARGIN']),
         '_basic'        => $guess(['BASIC']),
     ],
 ];
@@ -79,8 +81,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($req && $p['map'][$field] === '') $errors[] = "Choose the column for “{$label}”.";
     }
     if ($p['brand'] === '') $errors[] = 'Enter the brand name.';
-    $used = array_filter($p['map']);
-    if (count($used) !== count(array_unique($used))) $errors[] = 'The same column is chosen for two fields.';
+    // the same column may fill two fields (Glen: "Product" is both model number and name)
     $p['headers'] = $headers;
     $p['categoryMap'] = [];
     foreach ((array) ($_POST['cat_from'] ?? []) as $i => $from) {

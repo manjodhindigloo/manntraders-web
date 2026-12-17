@@ -83,6 +83,23 @@ Each store admin keeps their own **brand profiles**. A profile says which column
 | category | SUB CATEGORY (written in normal case, e.g. "Built In Hob") |
 | *check only* | RETAILER BASIC (with-GST ÷ basic must look like a GST rate, otherwise the row is skipped as possibly misread) |
 
+A ready-made **Glen** profile is also available. Glen's lists have no code column, so:
+
+| Our field | Glen column |
+|---|---|
+| modelNumber | Product (full name, saved in capitals, e.g. `LPG STOVE 1031 XL SS HF BB`; LPG and PNG versions are different products) |
+| name | Product |
+| purchasePrice | Dealer Cost (includes GST) |
+| sellingPrice *(optional)* | Customer Pays |
+| category | **(Group heading)**: the heading row above each group, e.g. "Cook Tops - Glass Top", "Island Hoods" |
+| *check only* | Dealer Margin (Customer Pays − Dealer Margin must equal Dealer Cost, ₹1 rounding allowed) |
+
+If Glen renames a product in a later list, it shows up as a new product.
+
+**Selling price, chosen at each upload:** either *purchase + markup %* (rounded up to ₹10), or *the list's own selling price* (e.g. Glen's Customer Pays, used as printed). The second option works for profiles that have a selling-price column. You can switch on the preview page, and the profile remembers your last choice.
+
+**Group headings:** in Excel and CSV lists, a row with only one text cell is treated as a group heading. It appears as a **(Group heading)** column that can be used as the category.
+
 **Category names:** each profile has a rename table listing every category found in the brand's list, e.g. `STORAGE` → `Geyser / Water Heater` or `BUILT IN HOB` → `Build In Hob`. Leave a row blank to keep the brand's name in normal case. Renames apply to new products; existing products keep their category. Open it from the profile's **Edit** button, or from **Rename categories** on the preview page.
 
 **Each upload:** pick the file → the brand is detected → enter the markup % → preview → apply.

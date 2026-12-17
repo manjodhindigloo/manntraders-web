@@ -222,3 +222,6 @@ input[readonly] { background: #f1f5f9; }
 
 button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .catmap td input { margin: 0; min-width: 240px; }
+.sell-mode { display: flex; flex-direction: column; gap: 2px; } .sell-mode .check { margin: 0; font-size: 13.5px; }
+.pl-upload { grid-template-columns: 1.5fr 1.2fr 1.6fr 0.6fr auto; }
+@media (max-width: 860px) { .pl-upload { grid-template-columns: 1fr; } }

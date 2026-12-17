@@ -12,12 +12,45 @@ class PriceList
         'modelNumber'    => ['Model number', true],
         'name'           => ['Product name', true],
         'purchasePrice'  => ['Purchase price', true],
+        'sellingPrice'   => ['Selling price printed in the list (optional — e.g. Customer Pays)', false],
         'category'       => ['Category', false],
         'description'    => ['Description', false],
         'warrantyPeriod' => ['Warranty period', false],
         'remarks'        => ['Remarks', false],
         '_basic'         => ['Price before GST (only to check the list was read correctly)', false],
+        '_margin'        => ['Dealer margin (only to check: selling price − margin = purchase price)', false],
     ];
+
+    /** Virtual column holding the group heading a row sits under (e.g. "Cook Tops - Glass Top"). */
+    public const GROUP_COLUMN = '(Group heading)';
+
+    /** Ready-made profiles offered on the Price lists page. */
+    public static function presets(): array
+    {
+        return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset()];
+    }
+
+    /** Glen: no code column — the full product name is the model number; category from group headings. */
+    public static function glenPreset(): array
+    {
+        return [
+            'brand'    => 'Glen',
+            'detect'   => 'GLEN',
+            'map'      => [
+                'modelNumber'   => 'Product',
+                'name'          => 'Product',
+                'purchasePrice' => 'Dealer Cost',
+                'sellingPrice'  => 'Customer Pays',
+                'category'      => self::GROUP_COLUMN,
+                '_margin'       => 'Dealer Margin',
+            ],
+            'titleCase'   => false,
+            'rounding'    => 10,
+            'markup'      => 30,
+            'sellingMode' => 'markup',
+            'headers'     => ['Product', 'MRP NEW', 'Customer Offer', 'Offer %', 'Customer Pays', 'Dealer Margin', 'Margin %', 'Dealer Cost', self::GROUP_COLUMN],
+        ];
+    }
 
     /** Built-in starting point for Sunflame, as agreed. */
     public static function sunflamePreset(): array
@@ -59,12 +92,29 @@ class PriceList
         }
         if ($hi === null) throw new InvalidArgumentException('Could not find the column headings in this file.');
         $headers = array_map(fn($h) => trim((string) $h), $rows[$hi]);
+        // blank headings (e.g. Glen's unlabeled % columns) get a name so they can be told apart
+        foreach ($headers as $c => $h) if ($h === '') $headers[$c] = 'Column ' . ($c + 1);
         $out = [];
         $all = implode(' ', array_map(fn($r) => implode(' ', $r), array_slice($rows, 0, $hi + 1)));
+        $group = '';
+        $groups = 0;
         foreach (array_slice($rows, $hi + 1) as $r) {
             $vals = [];
             foreach ($headers as $c => $_) $vals[] = trim((string) ($r[$c] ?? ''));
-            if (count(array_filter($vals, fn($v) => $v !== '')) >= 2) $out[] = $vals;
+            $filled = array_values(array_filter($vals, fn($v) => $v !== ''));
+            // a row with a single text cell is a group heading ("Cook Tops - Glass Top", "Island Hoods")
+            if (count($filled) === 1 && !is_numeric(str_replace([',', '₹', ' '], '', $filled[0]))) {
+                $group = $filled[0];
+                $groups++;
+                continue;
+            }
+            if (count($filled) >= 2) { $vals[] = $group; $out[] = $vals; }
+        }
+        if ($groups > 0) {
+            $headers[] = self::GROUP_COLUMN;
+        } else {
+            foreach ($out as &$o) array_pop($o);
+            unset($o);
         }
         return ['headers' => $headers, 'rows' => $out, 'text' => $all . ' ' . $name];
     }
@@ -223,7 +273,7 @@ class PriceList
      * Works out the update for one price list.
      * @param array $products  existing store products (Store::products())
      */
-    public static function plan(array $profile, array $table, float $markup, array $products): array
+    public static function plan(array $profile, array $table, float $markup, array $products, string $mode = 'markup'): array
     {
         [$cols, $missing] = self::resolveColumns($profile, $table['headers']);
         $res = [
@@ -231,6 +281,8 @@ class PriceList
             'errors' => [], 'gst' => [], 'dupes' => [], 'locked' => [], 'rows' => count($table['rows']),
         ];
         if ($missing) return $res;
+        $useColumn = $mode === 'column' && isset($cols['sellingPrice']);
+        $res['mode'] = $useColumn ? 'column' : 'markup';
 
         $step = (int) ($profile['rounding'] ?? 10);
         $brand = trim((string) $profile['brand']);
@@ -266,17 +318,30 @@ class PriceList
                 $basic = (float) ProductImport::cleanPrice($get($r, '_basic'));
                 $ratio = $basic > 0 ? (float) $buy / $basic : 0;
                 if ($ratio < 0.999 || $ratio > 1.30) {
-                    $res['gst'][] = ['model' => $model, 'name' => $name, 'basic' => $get($r, '_basic'), 'buy' => $buy];
+                    $res['gst'][] = ['model' => $model, 'name' => $name, 'why' => 'basic ' . $get($r, '_basic') . ', with GST ' . $buy];
                     continue;
                 }
+            }
+            $listSell = isset($cols['sellingPrice']) ? ProductImport::cleanPrice($get($r, 'sellingPrice')) : '';
+            // margin check: printed selling price − margin = purchase price (₹1 rounding allowed)
+            if (isset($cols['_margin'], $cols['sellingPrice'])) {
+                $mar = ProductImport::cleanPrice($get($r, '_margin'));
+                if (!is_numeric($listSell) || !is_numeric($mar) || abs((float) $listSell - (float) $mar - (float) $buy) > 1.01) {
+                    $res['gst'][] = ['model' => $model, 'name' => $name, 'why' => 'selling ' . $listSell . ' − margin ' . $mar . ' ≠ purchase ' . $buy];
+                    continue;
+                }
+            }
+            if ($useColumn && (!is_numeric($listSell) || (float) $listSell <= 0)) {
+                $res['errors'][] = ['row' => $n + 1, 'model' => $model, 'name' => $name, 'msg' => 'Selling price "' . $get($r, 'sellingPrice') . '" is not a number'];
+                continue;
             }
 
             $category = self::category($profile, $get($r, 'category'), $catSpelling);
 
             $buyF = (float) $buy;
-            $sell = self::roundUp($buyF * (1 + $markup / 100), $step);
+            $sell = $useColumn ? (float) $listSell : self::roundUp($buyF * (1 + $markup / 100), $step);
             $item = [
-                'key' => $key, 'modelNumber' => $model, 'name' => $name !== '' ? $name : $model,
+                'key' => $key, 'modelNumber' => mb_strtoupper($model), 'name' => $name !== '' ? $name : $model,
                 'brand' => $brand, 'category' => $category,
                 'description' => $get($r, 'description'), 'warrantyPeriod' => $get($r, 'warrantyPeriod'), 'remarks' => $get($r, 'remarks'),
                 'purchasePrice' => self::fmt($buyF), 'sellingPrice' => self::fmt($sell),
