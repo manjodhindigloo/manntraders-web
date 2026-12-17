@@ -26,7 +26,7 @@ class PriceList
     /** Virtual column with the sheet a row came from (workbooks with several sheets). */
     public const SHEET_COLUMN = '(Sheet)';
 
-    /** Ready-made profiles offered on the Price lists page. */
+    /** Ready-made profiles offered on the Add/Update Bulk Products page. */
     public static function presets(): array
     {
         return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset(), 'whirlpool' => self::whirlpoolPreset(), 'voltasbeko' => self::voltasBekoPreset()];

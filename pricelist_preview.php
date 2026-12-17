@@ -55,7 +55,7 @@ $pct = function ($old, $new) {
 
 page_header('Check price list', 'prices');
 ?>
-<a class="back" href="pricelists.php">← Price lists</a>
+<a class="back" href="pricelists.php">← Add/Update Bulk Products</a>
 <section class="card">
   <div class="row-between">
     <div>

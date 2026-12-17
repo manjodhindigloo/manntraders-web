@@ -8,9 +8,8 @@ A PHP website version of the inventory mobile app. It uses the same Firebase pro
 | **Products**: search by name, model or brand; brand and category filters; sort; pages; export to CSV | ✔ + select and delete | ✔ view only, no purchase prices |
 | **Product page**: details, prices and margin; QR label to print or download as PNG (same QR as the app) | ✔ + edit/delete | ✔ |
 | **Add / edit product**: same form as the app (fixed price or % markup, discount, live final price, "Other…" brand or category) | ✔ | – |
-| **Bulk upload**: .xlsx or .csv, preview with errors, then update existing products if you choose | ✔ | – |
 | **Brands & categories**: turn defaults on or off; add, rename or delete your own (same data as the app's Manage screens) | ✔ | – |
-| **Price lists**: upload a brand's PDF/Excel price list → new products added, purchase & selling prices updated (markup %, rounded up to ₹10) | ✔ | – |
+| **Add/Update Bulk Products**: upload a brand's PDF/Excel price list → new products added, purchase & selling prices updated (markup %, rounded up to ₹10) | ✔ | – |
 | **Store settings**: change the store name (shown on the website and in the mobile app) | ✔ | – |
 | **Scan QR**: phone or laptop camera, or type a model number | ✔ | ✔ |
 
@@ -72,7 +71,7 @@ Row 1 must contain the column names, in any order. Names are matched loosely, so
 
 If the workbook has a sheet named **Products**, that sheet is used; otherwise the first sheet. Old `.xls` files must first be saved as `.xlsx`. The site has a **Download template** button.
 
-## Brand price lists
+## Add/Update Bulk Products (brand price lists)
 
 Each store admin keeps their own **brand profiles**. A profile says which column of that brand's price list fills which field: model number, name, purchase price, category, and so on. A ready-made **Sunflame** profile is one click away:
 
@@ -194,12 +193,12 @@ product.php       → details + QR label (print / PNG)
 product_edit.php  → add / edit product
 product_delete.php→ delete one or many
 catalog.php       → brands & categories
-pricelists.php    → brand price lists: upload + your brand profiles
+pricelists.php    → Add/Update Bulk Products: upload a brand price list + your brand profiles
 pricelist_profile.php → set up / edit a brand profile (column map)
 pricelist_preview.php → check new / changed / unchanged before applying
 pricelist_apply.php   → saves the selected changes
 scan.php          → camera QR scanner / lookup
-upload.php, import.php, results.php, update.php, done.php, template.php → bulk upload
+upload.php        → old address, redirects to Add/Update Bulk Products
 src/              → Firebase REST client, Store data layer, xlsx/csv reader, import rules
 assets/           → CSS, JS; assets/vendor has the QR libraries (MIT / Apache-2.0)
 cache/            → short product-list cache (not web-accessible)

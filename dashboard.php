@@ -40,7 +40,7 @@ page_header('Dashboard', 'dashboard');
   <div class="quick">
     <?php if (is_admin()): ?>
       <a class="btn btn-primary" href="product_edit.php">+ Add product</a>
-      <a class="btn btn-ghost" href="upload.php">Bulk upload</a>
+      <a class="btn btn-ghost" href="pricelists.php">Add/Update Bulk Products</a>
     <?php endif; ?>
     <a class="btn btn-ghost" href="scan.php">Scan QR</a>
   </div>
@@ -61,7 +61,7 @@ page_header('Dashboard', 'dashboard');
   <section class="card">
     <div class="row-between"><h2>Recently updated</h2><a href="products.php">View all →</a></div>
     <?php if (!$recent): ?>
-      <p class="muted">No products yet.<?php if (is_admin()): ?> <a href="product_edit.php">Add your first product</a> or <a href="upload.php">upload a file</a>.<?php endif; ?></p>
+      <p class="muted">No products yet.<?php if (is_admin()): ?> <a href="product_edit.php">Add your first product</a> or <a href="pricelists.php">add products in bulk from a brand price list</a>.<?php endif; ?></p>
     <?php else: ?>
       <ul class="plist">
       <?php foreach ($recent as $p): ?>

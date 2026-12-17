@@ -4,7 +4,7 @@ require __DIR__ . '/src/bootstrap.php';
 $user = require_admin();
 $uid = $user['uid'];
 
-/** Shows the "wrong file" popup on the Price lists page. */
+/** Shows the "wrong file" popup on the Add/Update Bulk Products page. */
 function wrong_file(string $file, string $reason): void
 {
     $_SESSION['plPopup'] = [
@@ -125,7 +125,7 @@ $lastMarkup = $profiles ? (reset($profiles)['markup'] ?? 30) : 30;
 $popup = $_SESSION['plPopup'] ?? null;
 unset($_SESSION['plPopup']);
 
-page_header('Price lists', 'prices');
+page_header('Add/Update Bulk Products', 'prices');
 ?>
 <?php if ($popup): ?>
 <div class="modal-backdrop" data-notice role="alertdialog" aria-modal="true" aria-labelledby="notice-title">
@@ -139,7 +139,7 @@ page_header('Price lists', 'prices');
 </div>
 <?php endif; ?>
 <section class="card">
-  <h1>Update prices from a brand price list</h1>
+  <h1>Add/Update Bulk Products</h1>
   <p class="muted">Upload the price list a brand sends you (PDF or Excel). New products are added; prices of existing products are updated. Products that are not in the list are left untouched.</p>
 
   <?php if (!PriceList::storageOk()): ?>

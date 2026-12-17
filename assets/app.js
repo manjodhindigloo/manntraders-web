@@ -119,7 +119,7 @@
   if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); update(); });
 })();
 
-// Server-rendered notice popups (e.g. wrong file on Price lists)
+// Server-rendered notice popups (e.g. wrong file on Add/Update Bulk Products)
 document.querySelectorAll('.modal-backdrop[data-notice]').forEach(function (n) {
   var btn = n.querySelector('[data-close]');
   function close() {

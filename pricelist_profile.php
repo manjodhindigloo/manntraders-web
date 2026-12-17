@@ -118,7 +118,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 page_header($profile ? 'Edit ' . $profile['brand'] . ' profile' : 'New brand profile', 'prices');
 ?>
-<a class="back" href="pricelists.php">← Price lists</a>
+<a class="back" href="pricelists.php">← Add/Update Bulk Products</a>
 <section class="card">
   <h1><?= $profile ? 'Edit ' . h($profile['brand']) . ' profile' : 'Set up a brand profile' ?></h1>
   <p class="muted">Match the columns of this brand’s price list to the fields in your store. You do this once per brand.<?= $pl ? ' Columns are from <strong>' . h($pl['file']) . '</strong>.' : '' ?></p>
