@@ -178,6 +178,11 @@ function id_token(): string
         $_SESSION['user']['idToken'] = $r['idToken'];
         $_SESSION['user']['refreshToken'] = $r['refreshToken'];
         $_SESSION['user']['expiresAt'] = time() + $r['expiresIn'];
+        // pick up a renamed store (checked whenever the hourly login token refreshes)
+        try {
+            $st = firebase()->getDocument('stores/' . rawurlencode($u['storeId']), $r['idToken']);
+            if (!empty($st['storeName'])) $_SESSION['user']['storeName'] = (string) $st['storeName'];
+        } catch (Throwable $e) { /* keep the cached name */ }
     }
     return $_SESSION['user']['idToken'];
 }
@@ -245,6 +250,7 @@ function page_header(string $title, string $active = ''): void
         'prices'    => ['pricelists.php', 'Price lists', true],
         'catalog'   => ['catalog.php', 'Brands & categories', true],
         'scan'      => ['scan.php', 'Scan QR', false],
+        'settings'  => ['settings.php', 'Store settings', true],
     ];
     ?><!DOCTYPE html>
 <html lang="en">
@@ -262,7 +268,7 @@ function page_header(string $title, string $active = ''): void
     <?php if ($u): ?>
       <button class="menu-btn" type="button" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
       <div class="who">
-        <span class="store"><?= h($u['storeName']) ?><small><?= !empty($u['isAdmin']) ? 'Store admin' : 'Store staff' ?></small></span>
+        <span class="store"><?php if (!empty($u['isAdmin'])): ?><a class="store-link" href="settings.php" title="Store settings"><?= h($u['storeName']) ?></a><?php else: ?><?= h($u['storeName']) ?><?php endif; ?><small><?= !empty($u['isAdmin']) ? 'Store admin' : 'Store staff' ?></small></span>
         <a class="btn btn-ghost btn-sm" href="logout.php">Log out</a>
       </div>
     <?php endif; ?>

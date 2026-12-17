@@ -227,6 +227,19 @@ class Store
         return ['created' => $created, 'updated' => $updated, 'error' => $error];
     }
 
+    /** Renames the store (stores/{storeId}.storeName) — the only field changed. */
+    public function updateStoreName(string $name): void
+    {
+        $this->fb->commit([[
+            'update' => [
+                'name' => $this->fb->docName('stores/' . $this->storeId),
+                'fields' => FirebaseClient::encodeFields(['storeName' => $name]),
+            ],
+            'updateMask' => ['fieldPaths' => ['storeName']],
+            'currentDocument' => ['exists' => true],
+        ]], $this->tok());
+    }
+
     // ===================================================== Brands/Categories
 
     /**

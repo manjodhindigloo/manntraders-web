@@ -11,6 +11,7 @@ A PHP website version of the inventory mobile app. It uses the same Firebase pro
 | **Bulk upload**: .xlsx or .csv, preview with errors, then update existing products if you choose | ✔ | – |
 | **Brands & categories**: turn defaults on or off; add, rename or delete your own (same data as the app's Manage screens) | ✔ | – |
 | **Price lists**: upload a brand's PDF/Excel price list → new products added, purchase & selling prices updated (markup %, rounded up to ₹10) | ✔ | – |
+| **Store settings**: change the store name (shown on the website and in the mobile app) | ✔ | – |
 | **Scan QR**: phone or laptop camera, or type a model number | ✔ | ✔ |
 
 Super admins can't log in here; they keep using the app.
@@ -123,6 +124,23 @@ Upload formats: PDF, Excel (.xlsx and old .xls) and CSV. PDF reading uses the bu
 ## Firebase security rules
 
 Products work with the `firestore.rules` in this repo. Brands & categories use `defaultBrands`, `defaultCategories`, `stores/{store}/brands`, `stores/{store}/categories` and `stores/{store}/catalogPreferences`. If your deployed rules don't allow those, the page shows the app's built-in list and a warning, and everything else keeps working.
+
+### Renaming the store
+
+The `firestore.rules` in the app repo only lets the super admin change a store, and only its on/off switch. To let store admins rename their own store, replace the `allow update` line inside `match /stores/{storeId}` in **Firebase console → Firestore Database → Rules** with:
+
+```
+allow update: if (isSuperAdmin()
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['isActive'])
+      && request.resource.data.isActive is bool)
+  || (isStoreAdmin(storeId)
+      && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['storeName'])
+      && request.resource.data.storeName is string
+      && request.resource.data.storeName.size() >= 2
+      && request.resource.data.storeName.size() <= 60);
+```
+
+Edit the rules in the console rather than deploying the repo's `firestore.rules` file: your live rules already differ from it. For example, the app's super-admin screen creates stores, which the repo file doesn't allow.
 
 ## Known limitation
 
