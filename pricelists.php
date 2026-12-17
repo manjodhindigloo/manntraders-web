@@ -83,8 +83,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $chosen = (string) ($_POST['profile'] ?? 'auto');
         $how = 'chosen';
         $matches = 0;
+        $autoAdded = null;
         if ($chosen === 'auto') {
             [$pid, $how, $matches] = PriceList::detectHow($profiles, $table);
+            if ($pid === null && $matches === 0) {
+                // none of yours fits, but a ready-made profile does (its brand is in the file name or text): add and use it
+                $ready = array_filter(PriceList::presets(), fn($pr, $key) => !PriceList::presetAdded($key, $pr, $profiles), ARRAY_FILTER_USE_BOTH);
+                [$key, $readyHow] = PriceList::detectHow($ready, $table);
+                if ($key !== null && $readyHow === 'keyword') {
+                    $preset = $ready[$key] + ['preset' => $key];
+                    $preset['preset'] = $key;
+                    $old = PriceList::replacedByPreset($preset, $profiles);
+                    $pid = PriceList::saveProfile($uid, $preset);
+                    foreach ($old as $oldId) PriceList::deleteProfile($uid, $oldId);
+                    $profiles = PriceList::profiles($uid);
+                    $how = 'keyword';
+                    $autoAdded = PriceList::label($preset);
+                }
+            }
         } else {
             $pid = isset($profiles[$chosen]) ? $chosen : null;
         }
@@ -116,6 +132,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             redirect('pricelist_profile.php?from=upload');
         }
+        if ($autoAdded) flash('success', 'This is a ' . $autoAdded . ' price list, so the ready-made ' . $autoAdded . ' profile was added for you. Check the preview below.');
         redirect('pricelist_preview.php');
     }
 }

@@ -133,7 +133,7 @@ A ready-made **IFB** profile handles both the front load and top load lists (*IF
 | category | PRODUCT: `FL` (and `TL`) → Washing Machine |
 | sellingPrice | purchase + markup %, rounded up to ₹10 (MRP is ignored) |
 
-`{IFB KG}` reads the capacity from the model code: the first two digits of its number, where `70` = 7 kg, `65` = 6.5 kg, and a leading 1 means 10 kg and up (`10`, `11`, `12`). TL**70**1MG1S → 7, TL**12**1RB2SID → 12, Serena MBN **70**12 CMS → 7, Executive Plus VSG **11**14 → 11. If a code has no number, the KG column is used. Earlier ready-made IFB profiles are upgraded automatically (only if their pattern was never edited). Adding a ready-made profile replaces your own profile of the same brand for the same list layout.
+`{IFB KG}` reads the capacity from the model code: the first two digits of its number, where `70` = 7 kg, `65` = 6.5 kg, and a leading 1 means 10 kg and up (`10`, `11`, `12`). TL**70**1MG1S → 7, TL**12**1RB2SID → 12, Serena MBN **70**12 CMS → 7, Executive Plus VSG **11**14 → 11. If a code has no number, the KG column is used. Earlier ready-made IFB profiles are upgraded automatically (only if their pattern was never edited). Adding a ready-made profile replaces your own profile of the same brand for the same list layout. You don't have to add ready-made profiles first: when none of your profiles fits an upload and a ready-made one does (its brand is in the file name or the file), it is added for you and the preview opens.
 
 A second ready-made IFB profile, **IFB Microwave**, handles *IFB_Microwave_Price_List.xlsx* (Product | SAP Description | CAT | LTR | MRP | New DP):
 
