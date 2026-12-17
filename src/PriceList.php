@@ -29,7 +29,27 @@ class PriceList
     /** Ready-made profiles offered on the Price lists page. */
     public static function presets(): array
     {
-        return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset()];
+        return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset(), 'whirlpool' => self::whirlpoolPreset()];
+    }
+
+    /** Whirlpool: Category | Model (code) | Product | NLC (net landing cost). No selling-price column. */
+    public static function whirlpoolPreset(): array
+    {
+        return [
+            'brand'    => 'Whirlpool',
+            'detect'   => 'WHIRLPOOL',   // found in the file name, e.g. Whirlpool_Price_List_26_Oct_2026.xlsx
+            'map'      => [
+                'modelNumber'   => 'Model',
+                'name'          => 'Product',
+                'purchasePrice' => 'NLC',
+                'category'      => 'Category',
+            ],
+            'titleCase'   => true,
+            'rounding'    => 10,
+            'markup'      => 30,
+            'sellingMode' => 'markup',
+            'headers'     => ['Category', 'Model', 'Product', 'NLC'],
+        ];
     }
 
     /** Glen: no code column — the full product name is the model number; category from group headings. */

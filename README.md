@@ -97,6 +97,17 @@ A ready-made **Glen** profile is also available. Glen's lists have no code colum
 
 If Glen renames a product in a later list, it shows up as a new product.
 
+A ready-made **Whirlpool** profile is available too, for lists like *Whirlpool_Price_List_26_Oct_2026.xlsx*:
+
+| Our field | Whirlpool column |
+|---|---|
+| modelNumber | Model (e.g. `73566`) |
+| name | Product |
+| purchasePrice | NLC (net landing cost) |
+| category | Category (normal case: "DIRECT COOL" → "Direct Cool") |
+
+Whirlpool lists have no selling-price column, so the selling price always uses the markup %. The sheet itself doesn't mention Whirlpool, so auto-detect relies on **"Whirlpool" in the file name**. If you rename the file, pick the Whirlpool profile from the dropdown.
+
 **Selling price, chosen at each upload:** either *purchase + markup %* (rounded up to ₹10), or *the list's own selling price* (e.g. Glen's Customer Pays, used as printed). The second option works for profiles that have a selling-price column. You can switch on the preview page, and the profile remembers your last choice.
 
 **Glen's complete dealer list (.xls, several sheets)** is supported too, e.g. *Punjab Dealer List Sept 2026*: Cooking Ranges & Built-in, Chimneys, Cook tops, LA Online, SA Std, SA Online.
