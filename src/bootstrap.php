@@ -18,6 +18,10 @@ if (!is_file($configFile)) {
     exit('Setup needed: copy config.sample.php to config.php and add your Firebase Web API key.');
 }
 $CONFIG = require $configFile;
+// Site name. Older config.php files still say "Mann Traders …" — use the new name for those.
+if (trim((string) ($CONFIG['app_name'] ?? '')) === '' || stripos((string) $CONFIG['app_name'], 'Mann Traders') !== false) {
+    $CONFIG['app_name'] = 'Inventory Management';
+}
 
 // Never print PHP notices/deprecations into pages (they break redirects and
 // leak paths). They still go to the server's error log. Set 'debug' => true
@@ -253,7 +257,7 @@ function page_header(string $title, string $active = ''): void
 <body>
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="<?= $u ? 'dashboard.php' : 'login.php' ?>"><span class="logo">MT</span><span class="brand-text"><?= h(cfg('app_name')) ?></span></a>
+    <a class="brand" href="<?= $u ? 'dashboard.php' : 'login.php' ?>"><span class="logo">IM</span><span class="brand-text"><?= h(cfg('app_name')) ?></span></a>
     <?php if ($u): ?>
       <button class="menu-btn" type="button" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
       <div class="who">
@@ -281,7 +285,7 @@ function page_header(string $title, string $active = ''): void
 function page_footer(string $extraScripts = ''): void
 {
     ?></main>
-<footer class="wrap foot">Changes here are saved straight to your store in the Mann Traders app.</footer>
+<footer class="wrap foot">Changes here are saved straight to your store and show up in the mobile app.</footer>
 <script src="assets/app.js?v=2"></script>
 <?= $extraScripts ?>
 </body>

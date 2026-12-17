@@ -11,11 +11,11 @@ return [
     // (Register a Web app first if the project has none.)
     'firebase_api_key'    => 'PASTE_YOUR_WEB_API_KEY_HERE',
 
-    // Firebase project id (already correct for the Mann Traders app)
+    // Firebase project id (already correct for your mobile app)
     'firebase_project_id' => 'easyenglish-9eb6e',
 
     // Shown in the page header
-    'app_name'            => 'Mann Traders – Inventory',
+    'app_name'            => 'Inventory Management',
 
     // Show PHP errors on screen (only while developing)
     'debug'               => false,

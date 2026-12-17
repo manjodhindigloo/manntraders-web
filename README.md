@@ -1,6 +1,6 @@
-# Mann Traders – Inventory web panel (PHP)
+# Inventory Management – web panel (PHP)
 
-A PHP website version of the Mann Traders app. It uses the same Firebase project, so anything changed here shows up in the app straight away, and the other way round.
+A PHP website version of the inventory mobile app. It uses the same Firebase project, so anything changed here shows up in the app straight away, and the other way round.
 
 | Page | Store admin | Store staff |
 |---|---|---|

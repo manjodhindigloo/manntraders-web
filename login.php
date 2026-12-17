@@ -61,7 +61,7 @@ page_header('Log in');
 ?>
 <section class="card narrow">
   <h1>Log in</h1>
-  <p class="muted">Use the same email and password you use in the Mann Traders app.</p>
+  <p class="muted">Use the same email and password you use in the mobile app.</p>
   <?php if ($error): ?><div class="alert alert-error"><?= h($error) ?></div><?php endif; ?>
   <form method="post" autocomplete="on">
     <?= csrf_field() ?>
