@@ -562,15 +562,18 @@ class PriceList
     }
 
     /**
-     * Wash capacity from an IFB model code: the first two digits of its number.
-     * "70" → 7.0 kg, "65" → 6.5 kg; a leading 1 means 10 kg and up ("10" → 10, "11" → 11, "12" → 12).
-     * TL701MG1S → 7, TL121RB2SID → 12, SERENA MBN 7012 CMS → 7, EXECUTIVE PLUS VSG 1114 → 11.
+     * Wash capacity from an IFB model code: the two digits after the letters (TL70 1…, Serena 70 12…).
+     * 60–95 → one decimal place: 70 = 7.0 kg, 85 = 8.5 kg.
+     * 10–15 → whole kilograms (IFB drops the decimal from 10 kg up): 10 = 10 kg, 12 = 12 kg.
+     * Anything else isn't guessed: null, and the list's KG column is used instead.
      */
     public static function ifbCapacity(string $model): ?float
     {
-        if (!preg_match('/(?<!\d)(\d)(\d)\d+/', $model, $m)) return null;
-        $kg = $m[1] === '1' ? 10 + (int) $m[2] : (int) $m[1] + (int) $m[2] / 10;
-        return $kg >= 1 && $kg <= 20 ? $kg : null;
+        if (!preg_match('/(?<!\d)(\d\d)\d+/', $model, $m)) return null;
+        $n = (int) $m[1];
+        if ($n >= 10 && $n <= 15) return (float) $n;
+        if ($n >= 60 && $n <= 95) return $n / 10;
+        return null;
     }
 
     /** Profile's "remove these words from model numbers", e.g. "MICRO WAVE OVEN 20BC4" -> "20BC4". */
