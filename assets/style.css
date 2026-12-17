@@ -241,3 +241,7 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .modal-msg { margin: 0 0 18px; color: var(--muted); }
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
 .btn-danger-solid { background: var(--bad); color: #fff; } .btn-danger-solid:hover { background: #991b1b; }
+.modal-notice { text-align: center; max-width: 420px; }
+.modal-notice .modal-actions { justify-content: center; }
+.modal-notice .modal-msg.small { font-size: 13px; margin-top: -8px; }
+.notice-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--warn-bg); color: var(--warn); font-weight: 800; font-size: 22px; display: grid; place-items: center; margin: 0 auto 10px; }

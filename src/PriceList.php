@@ -253,6 +253,48 @@ class PriceList
         return ['headers' => $headers, 'rows' => $out, 'text' => $text, 'sheets' => $info];
     }
 
+    /**
+     * Does this table look like a product price list at all?
+     * Yes when (a) some column holds prices in most rows — numbers from 1 to
+     * 1 crore, not phone-number-like — and (b) a heading mentions prices or
+     * products (MRP, NLC, DP, Price, Cost, Rate, Model, Product, Item, Code…).
+     * Only used when none of the admin's brand profiles fits the file.
+     * @return array{0:bool, 1:string} [looks like a product list, reason if not]
+     */
+    public static function looksLikeProductList(array $table): array
+    {
+        $rows = $table['rows'] ?? [];
+        if (count($rows) < 1) return [false, 'We couldn’t find any rows of data in it.'];
+
+        $priceWords = ['PRICE', 'MRP', 'DP', 'NLC', 'COST', 'RATE', 'AMOUNT', 'BASIC', 'PAYS', 'DEALER', 'RETAIL', 'SELLING', 'OFFER', 'MARGIN', 'VALUE', 'GST', 'LANDING', 'REALISATION', 'REALIZATION'];
+        $productWords = ['MODEL', 'PRODUCT', 'ITEM', 'CODE', 'SKU', 'DESCRIPTION', 'ARTICLE', 'MATERIAL', 'PART'];
+        $hasHeadingWord = false;
+        foreach ($table['headers'] as $h) {
+            if (in_array($h, [self::GROUP_COLUMN, self::SHEET_COLUMN], true)) continue;
+            $words = preg_split('/[^A-Z0-9]+/', strtoupper((string) $h), -1, PREG_SPLIT_NO_EMPTY);
+            if (array_intersect($words, $priceWords) || array_intersect($words, $productWords)) { $hasHeadingWord = true; break; }
+        }
+
+        $hasPriceColumn = false;
+        $n = count($rows);
+        foreach ($table['headers'] as $c => $h) {
+            if (in_array($h, [self::GROUP_COLUMN, self::SHEET_COLUMN], true)) continue;
+            $nums = 0; $phoneLike = 0;
+            foreach ($rows as $r) {
+                $v = ProductImport::cleanPrice((string) ($r[$c] ?? ''));
+                if ($v === '' || !is_numeric($v)) continue;
+                $f = (float) $v;
+                if (preg_match('/^\d{10,}$/', $v)) { $phoneLike++; continue; }
+                if ($f >= 1 && $f <= 10000000) $nums++;
+            }
+            if ($nums >= max(1, $n * 0.5) && $phoneLike < $nums) { $hasPriceColumn = true; break; }
+        }
+
+        if (!$hasPriceColumn) return [false, 'None of its columns contain prices.'];
+        if (!$hasHeadingWord) return [false, 'Its column headings don’t mention products or prices (like Model, Product, MRP, Price or Cost).'];
+        return [true, ''];
+    }
+
     /** Drops rows from the sheets the admin chose to leave out. */
     public static function withoutSheets(array $table, array $skip): array
     {

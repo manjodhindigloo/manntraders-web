@@ -4,6 +4,17 @@ require __DIR__ . '/src/bootstrap.php';
 $user = require_admin();
 $uid = $user['uid'];
 
+/** Shows the "wrong file" popup on the Price lists page. */
+function wrong_file(string $file, string $reason): void
+{
+    $_SESSION['plPopup'] = [
+        'title' => 'This doesn’t look like a product file',
+        'msg'   => ($file !== '' ? '“' . $file . '” does' : 'This file does') . ' not seem to be a product price list. ' . $reason,
+        'hint'  => 'Please check you picked the right file — a price list should have product or model names and their prices.',
+    ];
+    redirect('pricelists.php');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_post_csrf();
     $action = (string) ($_POST['action'] ?? '');
@@ -36,8 +47,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         $name = basename((string) $f['name']);
         if (!in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['pdf', 'xlsx', 'xls', 'csv'], true)) {
-            flash('error', 'Upload a .pdf, .xlsx, .xls or .csv price list.');
-            redirect('pricelists.php');
+            @unlink($f['tmp_name']);
+            wrong_file($name, 'Only PDF, Excel (.xlsx or .xls) and CSV price lists can be read.');
         }
         $mode = ($_POST['mode'] ?? 'markup') === 'column' ? 'column' : 'markup';
         $markup = str_replace(',', '.', trim((string) ($_POST['markup'] ?? '')));
@@ -49,14 +60,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $table = PriceList::readTable($f['tmp_name'], $name);
         } catch (Throwable $e) {
-            flash('error', $e instanceof InvalidArgumentException || $e instanceof RuntimeException ? $e->getMessage() : 'Could not read this file.');
-            redirect('pricelists.php');
-        } finally {
             @unlink($f['tmp_name']);
+            if ($e instanceof RuntimeException && !$e instanceof InvalidArgumentException && str_contains($e->getMessage(), 'extension')) {
+                flash('error', $e->getMessage());          // server setup problem, not a wrong file
+                redirect('pricelists.php');
+            }
+            $why = $e instanceof InvalidArgumentException ? $e->getMessage() : 'It could not be read.';
+            if (str_starts_with($why, 'Could not open this PDF')) $why = 'It isn’t a proper PDF file — it may be a photo or a damaged file.';
+            elseif (str_starts_with($why, 'Could not find the column headings') || str_starts_with($why, 'Could not find a table header')) $why = 'We couldn’t find any column headings (like Model, Product or Price) in it.';
+            elseif (str_starts_with($why, 'No text found in this PDF')) $why = 'It looks like a scanned image, so its text can’t be read. Ask the brand for an Excel or digital PDF version.';
+            wrong_file($name, $why);
         }
+        @unlink($f['tmp_name']);
         if (!$table['rows']) {
-            flash('error', 'No product rows were found in this file.');
-            redirect('pricelists.php');
+            wrong_file($name, 'We couldn’t find any rows of products in it.');
         }
 
         $profiles = PriceList::profiles($uid);
@@ -67,6 +84,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             [$pid, $how, $matches] = PriceList::detectHow($profiles, $table);
         } else {
             $pid = isset($profiles[$chosen]) ? $chosen : null;
+        }
+        // No profile fits (or the chosen one's columns are missing): make sure it's a price list at all
+        $fits = $pid !== null && !PriceList::resolveColumns($profiles[$pid], $table['headers'])[1];
+        if (!$fits) {
+            [$ok, $why] = PriceList::looksLikeProductList($table);
+            if (!$ok) wrong_file($name, $why);
         }
 
         $_SESSION['pl'] = [
@@ -99,8 +122,22 @@ $have = array_map(fn($p) => strtolower($p['brand']), $profiles);
 $missingPresets = array_filter(PriceList::presets(), fn($pr) => !in_array(strtolower($pr['brand']), $have, true));
 $lastMarkup = $profiles ? (reset($profiles)['markup'] ?? 30) : 30;
 
+$popup = $_SESSION['plPopup'] ?? null;
+unset($_SESSION['plPopup']);
+
 page_header('Price lists', 'prices');
 ?>
+<?php if ($popup): ?>
+<div class="modal-backdrop" data-notice role="alertdialog" aria-modal="true" aria-labelledby="notice-title">
+  <div class="modal modal-notice">
+    <div class="notice-icon">!</div>
+    <h2 id="notice-title"><?= h($popup['title']) ?></h2>
+    <p class="modal-msg"><?= h($popup['msg']) ?></p>
+    <p class="modal-msg small"><?= h($popup['hint']) ?></p>
+    <div class="modal-actions"><button type="button" class="btn btn-primary" data-close>Choose another file</button></div>
+  </div>
+</div>
+<?php endif; ?>
 <section class="card">
   <h1>Update prices from a brand price list</h1>
   <p class="muted">Upload the price list a brand sends you (PDF or Excel). New products are added; prices of existing products are updated. Products that are not in the list are left untouched.</p>

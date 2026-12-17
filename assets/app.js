@@ -119,6 +119,21 @@
   if (all) all.addEventListener('change', function () { boxes.forEach(function (b) { b.checked = all.checked; }); update(); });
 })();
 
+// Server-rendered notice popups (e.g. wrong file on Price lists)
+document.querySelectorAll('.modal-backdrop[data-notice]').forEach(function (n) {
+  var btn = n.querySelector('[data-close]');
+  function close() {
+    n.hidden = true;
+    document.removeEventListener('keydown', onKey, true);
+    var file = document.querySelector('input[type=file]');
+    if (file) file.focus();
+  }
+  function onKey(e) { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); } }
+  if (btn) { btn.addEventListener('click', close); btn.focus(); }
+  n.addEventListener('click', function (e) { if (e.target === n) close(); });
+  document.addEventListener('keydown', onKey, true);
+});
+
 // "Select all" checkboxes for groups: <input class="toggle-all" data-target="cls">
 document.querySelectorAll('.toggle-all').forEach(function (t) {
   t.addEventListener('change', function () {
