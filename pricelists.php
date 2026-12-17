@@ -24,8 +24,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             if (!$preset) throw new InvalidArgumentException('Unknown ready-made profile.');
             $preset['preset'] = (string) $_POST['preset'];
+            $old = PriceList::replacedByPreset($preset, PriceList::profiles($uid));
             PriceList::saveProfile($uid, $preset);
-            flash('success', PriceList::label($preset) . ' profile added. You can now upload ' . PriceList::label($preset) . ' price lists.');
+            foreach ($old as $oldId) PriceList::deleteProfile($uid, $oldId);
+            flash('success', PriceList::label($preset) . ' profile added' . ($old ? ' (it replaces your earlier ' . $preset['brand'] . ' profile for the same list)' : '') . '. You can now upload ' . PriceList::label($preset) . ' price lists.');
         } catch (Throwable $e) {
             flash('error', $e->getMessage());
         }

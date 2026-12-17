@@ -27,6 +27,15 @@ class PriceList
     /** In a name pattern, {Model number} is the cleaned model number (after "remove words"). */
     public const MODEL_TOKEN = 'Model number';
 
+    /** In a name pattern, {IFB KG} is the capacity read from an IFB model code (TL701MG1S → 7, 1014 → 10). */
+    public const IFB_KG_TOKEN = 'IFB KG';
+
+    /** Earlier ready-made IFB washing machine patterns, upgraded automatically when never edited. */
+    public const OLD_IFB_TEMPLATES = [
+        'Front Load Washing Machine {KG} Kg {MODEL}',
+        '{PRODUCT: FL=Front Load, TL=Top Load} Washing Machine {KG} Kg {MODEL}',
+    ];
+
     public const SHEET_COLUMN = '(Sheet)';
 
     /** Ready-made profiles offered on the Add/Update Bulk Products page. */
@@ -81,7 +90,7 @@ class PriceList
                 'purchasePrice' => 'DP',
                 'category'      => 'PRODUCT',
             ],
-            'nameTemplate'  => '{PRODUCT: FL=Front Load, TL=Top Load} Washing Machine {KG} Kg {MODEL}',
+            'nameTemplate'  => 'IFB Washing Machine {PRODUCT: FL=Front Load, TL=Top Load} {MODEL} {IFB KG} Kg',
             'titleCase'     => true,
             'nameTitleCase' => true,
             'rounding'      => 10,
@@ -410,7 +419,7 @@ class PriceList
         $list = is_array($data['profiles'] ?? null) ? $data['profiles'] : [];
         foreach ($list as &$p) {
             // IFB profiles added before top-load support: same list layout, name now follows PRODUCT
-            if (($p['nameTemplate'] ?? '') === 'Front Load Washing Machine {KG} Kg {MODEL}') {
+            if (in_array($p['nameTemplate'] ?? '', self::OLD_IFB_TEMPLATES, true)) {
                 $p['nameTemplate'] = self::ifbPreset()['nameTemplate'];
             }
             if (($p['nameTemplate'] ?? '') === self::ifbPreset()['nameTemplate'] && trim((string) ($p['label'] ?? '')) === '') {
@@ -442,6 +451,21 @@ class PriceList
         file_put_contents($f . '.tmp', json_encode(['profiles' => $all], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE), LOCK_EX);
         rename($f . '.tmp', $f);
         return $id;
+    }
+
+    /**
+     * Your own profiles (not ready-made) of the same brand that read the same list layout
+     * as this ready-made one — it replaces them, so two profiles don't compete for one file.
+     */
+    public static function replacedByPreset(array $preset, array $profiles): array
+    {
+        $ids = [];
+        foreach ($profiles as $id => $p) {
+            if (isset($p['preset']) || strcasecmp($p['brand'], $preset['brand']) !== 0) continue;
+            [$cols, $missing] = self::resolveColumns($p, $preset['headers'] ?? []);
+            if (!$missing && isset($cols['modelNumber'], $cols['purchasePrice'])) $ids[] = $id;
+        }
+        return $ids;
     }
 
     public static function deleteProfile(string $uid, string $id): void
@@ -477,7 +501,7 @@ class PriceList
             else $missing[] = $header;
         }
         foreach (self::patternColumns((string) ($profile['nameTemplate'] ?? '')) as $h) {
-            if (!isset($idx[PdfTable::norm($h)]) && PdfTable::norm($h) !== PdfTable::norm(self::MODEL_TOKEN)) $missing[] = $h;
+            if (!isset($idx[PdfTable::norm($h)]) && !self::isVirtualToken($h)) $missing[] = $h;
         }
         return [$cols, $missing];
     }
@@ -517,6 +541,10 @@ class PriceList
             $i = $idx[PdfTable::norm($col)] ?? null;
             if ($i === null && PdfTable::norm($col) === PdfTable::norm(self::MODEL_TOKEN)) {
                 return "\x01"; // put back after normal-casing: model codes keep their capitals
+            } elseif ($i === null && PdfTable::norm($col) === PdfTable::norm(self::IFB_KG_TOKEN)) {
+                $kg = self::ifbCapacity($model);
+                if ($kg === null && isset($idx['KG'])) $kg = (float) str_replace(',', '.', (string) ($row[$idx['KG']] ?? ''));
+                $v = $kg ? rtrim(rtrim(number_format($kg, 1, '.', ''), '0'), '.') : '';
             } else {
                 $v = SheetReader::normalizeNumber($i === null ? '' : trim((string) ($row[$i] ?? '')));
             }
@@ -525,6 +553,24 @@ class PriceList
         $name = trim(preg_replace('/\s+/u', ' ', $name), " -–—");
         if (!empty($profile['nameTitleCase'])) $name = self::titleCase($name);
         return str_replace("\x01", $model, $name);
+    }
+
+    /** Pattern names that aren't columns of the list: {Model number}, {IFB KG}. */
+    public static function isVirtualToken(string $h): bool
+    {
+        return in_array(PdfTable::norm($h), [PdfTable::norm(self::MODEL_TOKEN), PdfTable::norm(self::IFB_KG_TOKEN)], true);
+    }
+
+    /**
+     * Wash capacity from an IFB model code: the first two digits of its number.
+     * "70" → 7.0 kg, "65" → 6.5 kg; a leading 1 means 10 kg and up ("10" → 10, "11" → 11, "12" → 12).
+     * TL701MG1S → 7, TL121RB2SID → 12, SERENA MBN 7012 CMS → 7, EXECUTIVE PLUS VSG 1114 → 11.
+     */
+    public static function ifbCapacity(string $model): ?float
+    {
+        if (!preg_match('/(?<!\d)(\d)(\d)\d+/', $model, $m)) return null;
+        $kg = $m[1] === '1' ? 10 + (int) $m[2] : (int) $m[1] + (int) $m[2] / 10;
+        return $kg >= 1 && $kg <= 20 ? $kg : null;
     }
 
     /** Profile's "remove these words from model numbers", e.g. "MICRO WAVE OVEN 20BC4" -> "20BC4". */
@@ -553,7 +599,8 @@ class PriceList
         foreach ($profiles as $p) {
             if (($p['preset'] ?? '') === $key) return true;
             if (!isset($p['preset']) && strcasecmp($p['brand'], $preset['brand']) === 0
-                && PdfTable::norm((string) ($p['map']['modelNumber'] ?? '')) === PdfTable::norm((string) $preset['map']['modelNumber'])) return true;
+                && PdfTable::norm((string) ($p['map']['modelNumber'] ?? '')) === PdfTable::norm((string) $preset['map']['modelNumber'])
+                && (empty($preset['nameTemplate']) || ($p['nameTemplate'] ?? '') === $preset['nameTemplate'])) return true;
         }
         return false;
     }

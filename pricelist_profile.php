@@ -95,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // a pattern replaces the name pickers, so they're not required
         $errors = array_values(array_filter($errors, fn($e) => !str_contains($e, 'Product name')));
         if ($p['map']['name'] === '') $p['map']['name'] = $p['map']['modelNumber'];
-        $known = array_map(fn($h) => PdfTable::norm($h), [...$headers, PriceList::MODEL_TOKEN]);
+        $known = array_map(fn($h) => PdfTable::norm($h), [...$headers, PriceList::MODEL_TOKEN, PriceList::IFB_KG_TOKEN]);
         foreach (PriceList::patternColumns($p['nameTemplate']) as $col) {
             if (!in_array(PdfTable::norm($col), $known, true)) $errors[] = "Name pattern: there is no column called “{$col}”.";
         }
@@ -172,8 +172,8 @@ page_header($profile ? 'Edit ' . PriceList::label($profile) . ' profile' : 'New 
           <?php endfor; ?>
           <span class="muted small">No name column? Pick several, e.g. Category + CAP/STAR + COLOR.</span>
           <label class="pattern">…or a name pattern (optional — overrides the columns above)
-            <input name="nameTemplate" value="<?= h($p['nameTemplate'] ?? '') ?>" placeholder="e.g. {PRODUCT: FL=Front Load, TL=Top Load} Washing Machine {KG} Kg {MODEL}">
-            <span class="muted small">Put column names in { }. To swap codes for words: {PRODUCT: FL=Front Load, TL=Top Load}. {Model number} = the model number after removing words. Columns: <?= h(implode(', ', array_map(fn($x) => '{' . $x . '}', array_filter($headers, fn($x) => $x !== PriceList::GROUP_COLUMN && $x !== PriceList::SHEET_COLUMN)))) ?></span>
+            <input name="nameTemplate" value="<?= h($p['nameTemplate'] ?? '') ?>" placeholder="e.g. IFB Washing Machine {PRODUCT: FL=Front Load, TL=Top Load} {MODEL} {IFB KG} Kg">
+            <span class="muted small">Put column names in { }. To swap codes for words: {PRODUCT: FL=Front Load, TL=Top Load}. {Model number} = the model number after removing words; {IFB KG} = capacity read from an IFB model code. Columns: <?= h(implode(', ', array_map(fn($x) => '{' . $x . '}', array_filter($headers, fn($x) => $x !== PriceList::GROUP_COLUMN && $x !== PriceList::SHEET_COLUMN)))) ?></span>
           </label>
         </div>
       <?php continue; endif; ?>
