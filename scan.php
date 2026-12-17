@@ -17,6 +17,8 @@ if ($code !== '') {
     }
     if (str_contains($code, '_') && !str_starts_with($code, $user['storeId'] . '_')) {
         flash('error', 'This QR code belongs to a different store.');
+    } elseif (str_starts_with($code, $user['storeId'] . '_')) {
+        flash('error', 'No product found for this QR code. It may have been deleted.');
     } else {
         flash('error', 'No product found for “' . $code . '”.');
     }
@@ -34,7 +36,7 @@ page_header('Scan QR', 'scan');
 
   <h2 class="mt">Or type it</h2>
   <form method="get" class="addline">
-    <input name="code" placeholder="Model number or QR ID" required>
+    <input name="code" placeholder="Model number" required>
     <button class="btn btn-ghost" type="submit">Find</button>
   </form>
 </section>

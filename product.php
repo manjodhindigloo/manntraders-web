@@ -78,7 +78,6 @@ page_header($p['name'], 'products');
       <div class="label-name"><?= h($p['name']) ?></div>
       <div class="label-sub"><?= h($subtitle) ?></div>
       <div class="label-price" id="label-price"><?= h(Store::money($p['finalPrice'] ?: $p['sellingPrice'])) ?></div>
-      <div class="label-id">ID: <?= h($qrData) ?></div>
     </div>
     <label class="check"><input type="checkbox" id="show-price" checked> Show price on label</label>
     <div class="actions">

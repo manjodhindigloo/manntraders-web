@@ -42,16 +42,9 @@ page_header('Store settings', 'settings');
 
   <form method="post" data-busy="Saving…">
     <?= csrf_field() ?>
-    <div class="form-grid">
-      <label>Store name
-        <input name="storeName" value="<?= h($name) ?>" required minlength="2" maxlength="60" autocomplete="organization">
-      </label>
-      <div>
-        <span class="lbl">Store ID</span>
-        <p class="store-id"><code><?= h($user['storeId']) ?></code></p>
-        <span class="muted small">Can’t be changed: your products, users and QR codes are linked to it.</span>
-      </div>
-    </div>
+    <label class="narrow-field">Store name
+      <input name="storeName" value="<?= h($name) ?>" required minlength="2" maxlength="60" autocomplete="organization">
+    </label>
     <div class="actions">
       <button class="btn btn-primary" type="submit">Save store name</button>
     </div>

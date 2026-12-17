@@ -27,7 +27,6 @@
       { t: label.querySelector('.label-sub').textContent, f: '13px system-ui, sans-serif', c: '#475569' }
     ];
     if (!priceToggle || priceToggle.checked) lines.push({ t: priceEl.textContent, f: 'bold 18px system-ui, sans-serif', c: '#1d4ed8' });
-    lines.push({ t: label.querySelector('.label-id').textContent, f: '10px ui-monospace, monospace', c: '#94a3b8' });
 
     var c = document.createElement('canvas');
     var ctx = c.getContext('2d');
