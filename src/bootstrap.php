@@ -292,7 +292,6 @@ function page_header(string $title, string $active = ''): void
 function page_footer(string $extraScripts = ''): void
 {
     ?></main>
-<footer class="wrap foot">Changes here are saved straight to your store and show up in the mobile app.</footer>
 <script src="assets/app.js?v=2"></script>
 <?= $extraScripts ?>
 </body>
