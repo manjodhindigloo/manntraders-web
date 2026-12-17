@@ -104,7 +104,7 @@ A ready-made **Whirlpool** profile is available too, for lists like *Whirlpool_P
 | modelNumber | Model (e.g. `73566`) |
 | name | Product |
 | purchasePrice | NLC (net landing cost) |
-| category | Category (normal case: "DIRECT COOL" → "Direct Cool") |
+| category | Category, renamed to the app's categories: Direct Cool / Frost Free → **Refrigerator**, Semi / Fully Automatic → **Washing Machine**, Micro Wave → **Microwave Oven** (editable in the profile's rename table) |
 
 Whirlpool lists have no selling-price column, so the selling price always uses the markup %. The sheet itself doesn't mention Whirlpool, so auto-detect relies on **"Whirlpool" in the file name**. If you rename the file, pick the Whirlpool profile from the dropdown.
 

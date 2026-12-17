@@ -49,6 +49,14 @@ class PriceList
             'markup'      => 30,
             'sellingMode' => 'markup',
             'headers'     => ['Category', 'Model', 'Product', 'NLC'],
+            // Whirlpool's product types -> the app's store categories (agreed)
+            'categoryMap' => [
+                'DIRECTCOOL'     => ['from' => 'DIRECT COOL', 'to' => 'Refrigerator'],
+                'FROSTFREE'      => ['from' => 'FROST FREE', 'to' => 'Refrigerator'],
+                'SEMIAUTOMATIC'  => ['from' => 'SEMI AUTOMATIC', 'to' => 'Washing Machine'],
+                'FULLYAUTOMATIC' => ['from' => 'FULLY AUTOMATIC', 'to' => 'Washing Machine'],
+                'MICROWAVE'      => ['from' => 'MICRO WAVE', 'to' => 'Microwave Oven'],
+            ],
         ];
     }
 
