@@ -121,19 +121,19 @@ A ready-made **Voltas Beko** profile handles lists like *Voltas_Beko_Price_List_
 
 Any profile can build the name from up to 3 columns: pick them under *Product name* in the profile. Tick *Write product names in normal case* to tidy capitals. When the category is part of the name and it was renamed, missing words are added ("FROST FREE" + Refrigerator → "Frost Free Refrigerator …").
 
-**Name pattern:** instead of picking columns you can type a pattern with column names in `{ }`, e.g. `Front Load Washing Machine {KG} Kg {MODEL}`. Words you type in mixed case (like "Kg") are kept as typed. A pattern that names a column the list doesn't have is refused when you save. Re-uploads only update prices, so changing the pattern later doesn't rename products already in the store.
+**Name pattern:** instead of picking columns you can type a pattern with column names in `{ }`, e.g. `Front Load Washing Machine {KG} Kg {MODEL}`. To turn short codes into words, list them after a colon: `{PRODUCT: FL=Front Load, TL=Top Load}` writes "Front Load" for FL and "Top Load" for TL (other values are used as they are). Words you type in mixed case (like "Kg") are kept as typed. A pattern that names a column the list doesn't have is refused when you save. Re-uploads only update prices, so changing the pattern later doesn't rename products already in the store.
 
-A ready-made **IFB** profile handles lists like *IFB_Front_Load_Washing_Machine_Price_List.xlsx* (PRODUCT | MODEL | KG | MRP | DP):
+A ready-made **IFB** profile handles both the front load and top load lists (*IFB_Front_Load_Washing_Machine_Price_List.xlsx*, *IFB_Top_Load_Washing_Machine_Price_List.xlsx* — PRODUCT | MODEL | KG | MRP | DP):
 
 | Our field | IFB column |
 |---|---|
 | modelNumber | MODEL (e.g. `SERENA MBN 7012 CMS`) |
-| name | pattern `Front Load Washing Machine {KG} Kg {MODEL}` → "Front Load Washing Machine 7 Kg Serena MBN 7012 CMS" |
+| name | pattern `{PRODUCT: FL=Front Load, TL=Top Load} Washing Machine {KG} Kg {MODEL}` → "Front Load Washing Machine 7 Kg Serena MBN 7012 CMS", "Top Load Washing Machine 7 Kg TL701MG1S" |
 | purchasePrice | DP (dealer price) |
 | category | PRODUCT: `FL` (and `TL`) → Washing Machine |
 | sellingPrice | purchase + markup %, rounded up to ₹10 (MRP is ignored) |
 
-For an IFB **top load** list, edit the pattern to start with "Top Load", or add a second IFB profile for it.
+IFB profiles added before top-load support are upgraded automatically (only if their pattern was never edited).
 
 **Brand spelling:** new products reuse the spelling your store already uses for that brand, e.g. "VOLTAS beko" from the app's brand list. This avoids the same brand appearing twice in filters.
 

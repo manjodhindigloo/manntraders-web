@@ -33,7 +33,7 @@ class PriceList
     }
 
     /**
-     * IFB washing machines: PRODUCT (FL/TL) | MODEL | KG | MRP | DP.
+     * IFB washing machines, front load and top load lists: PRODUCT (FL/TL) | MODEL | KG | MRP | DP.
      * Name from a pattern (no name column, unit not in the cells); purchase = DP.
      */
     public static function ifbPreset(): array
@@ -47,7 +47,7 @@ class PriceList
                 'purchasePrice' => 'DP',
                 'category'      => 'PRODUCT',
             ],
-            'nameTemplate'  => 'Front Load Washing Machine {KG} Kg {MODEL}',
+            'nameTemplate'  => '{PRODUCT: FL=Front Load, TL=Top Load} Washing Machine {KG} Kg {MODEL}',
             'titleCase'     => true,
             'nameTitleCase' => true,
             'rounding'      => 10,
@@ -374,6 +374,13 @@ class PriceList
         if (!is_file($f)) return [];
         $data = json_decode((string) file_get_contents($f), true);
         $list = is_array($data['profiles'] ?? null) ? $data['profiles'] : [];
+        foreach ($list as &$p) {
+            // IFB profiles added before top-load support: same list layout, name now follows PRODUCT
+            if (($p['nameTemplate'] ?? '') === 'Front Load Washing Machine {KG} Kg {MODEL}') {
+                $p['nameTemplate'] = self::ifbPreset()['nameTemplate'];
+            }
+        }
+        unset($p);
         uasort($list, fn($a, $b) => strcasecmp($a['brand'], $b['brand']));
         return $list;
     }
@@ -442,7 +449,25 @@ class PriceList
     public static function patternColumns(string $tpl): array
     {
         preg_match_all('/\{([^{}]+)\}/', $tpl, $m);
-        return array_values(array_unique(array_map('trim', $m[1])));
+        return array_values(array_unique(array_map(fn($t) => self::patternToken($t)[0], $m[1])));
+    }
+
+    /**
+     * "{PRODUCT: FL=Front Load, TL=Top Load}" → ['PRODUCT', ['FL'=>'Front Load','TL'=>'Top Load']].
+     * Values not in the list are used as they are.
+     */
+    public static function patternToken(string $token): array
+    {
+        $parts = explode(':', $token, 2);
+        $map = [];
+        if (isset($parts[1])) {
+            foreach (explode(',', $parts[1]) as $pair) {
+                if (!str_contains($pair, '=')) continue;
+                [$from, $to] = array_map('trim', explode('=', $pair, 2));
+                if ($from !== '') $map[PdfTable::norm($from)] = $to;
+            }
+        }
+        return [trim($parts[0]), $map];
     }
 
     /** Fills a name pattern with the row's values; tidies spaces. */
@@ -451,9 +476,10 @@ class PriceList
         $idx = [];
         foreach ($headers as $i => $h) $idx[PdfTable::norm($h)] = $i;
         $name = preg_replace_callback('/\{([^{}]+)\}/', function ($m) use ($idx, $row) {
-            $i = $idx[PdfTable::norm(trim($m[1]))] ?? null;
-            $v = $i === null ? '' : trim((string) ($row[$i] ?? ''));
-            return SheetReader::normalizeNumber($v);
+            [$col, $map] = self::patternToken($m[1]);
+            $i = $idx[PdfTable::norm($col)] ?? null;
+            $v = SheetReader::normalizeNumber($i === null ? '' : trim((string) ($row[$i] ?? '')));
+            return $map[PdfTable::norm($v)] ?? $v;
         }, (string) $profile['nameTemplate']);
         $name = trim(preg_replace('/\s+/u', ' ', $name), " -–—");
         return !empty($profile['nameTitleCase']) ? self::titleCase($name) : $name;

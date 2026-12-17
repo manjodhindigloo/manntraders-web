@@ -164,8 +164,8 @@ page_header($profile ? 'Edit ' . $profile['brand'] . ' profile' : 'New brand pro
           <?php endfor; ?>
           <span class="muted small">No name column? Pick several, e.g. Category + CAP/STAR + COLOR.</span>
           <label class="pattern">…or a name pattern (optional — overrides the columns above)
-            <input name="nameTemplate" value="<?= h($p['nameTemplate'] ?? '') ?>" placeholder="e.g. Front Load Washing Machine {KG} Kg {MODEL}">
-            <span class="muted small">Put column names in { }. Columns: <?= h(implode(', ', array_map(fn($x) => '{' . $x . '}', array_filter($headers, fn($x) => $x !== PriceList::GROUP_COLUMN && $x !== PriceList::SHEET_COLUMN)))) ?></span>
+            <input name="nameTemplate" value="<?= h($p['nameTemplate'] ?? '') ?>" placeholder="e.g. {PRODUCT: FL=Front Load, TL=Top Load} Washing Machine {KG} Kg {MODEL}">
+            <span class="muted small">Put column names in { }. To swap codes for words: {PRODUCT: FL=Front Load, TL=Top Load}. Columns: <?= h(implode(', ', array_map(fn($x) => '{' . $x . '}', array_filter($headers, fn($x) => $x !== PriceList::GROUP_COLUMN && $x !== PriceList::SHEET_COLUMN)))) ?></span>
           </label>
         </div>
       <?php continue; endif; ?>
