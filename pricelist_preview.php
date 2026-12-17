@@ -24,15 +24,25 @@ if (isset($_GET['mode'])) {
 }
 $hasSellCol = !empty($profile['map']['sellingPrice']);
 
+// Sheets of a workbook: which to include (remembered in the profile)
+$sheetInfo = array_values(array_filter($pl['table']['sheets'] ?? [], fn($s) => $s['used']));
+$skipped = array_values(array_filter($pl['table']['sheets'] ?? [], fn($s) => !$s['used'] && $s['why'] !== 'no column headings found'));
+if (isset($_GET['sheets_form'])) {
+    $keep = array_map('strval', (array) ($_GET['sheets'] ?? []));
+    $_SESSION['pl']['skipSheets'] = $pl['skipSheets'] = array_values(array_diff(array_column($sheetInfo, 'name'), $keep));
+}
+$skipSheets = $pl['skipSheets'] ?? ($profile['skipSheets'] ?? []);
+$_SESSION['pl']['skipSheets'] = $skipSheets;
+
 try {
     $products = store()->products(true);
 } catch (Throwable $e) {
     flash('error', 'Could not load your products: ' . fb_error($e));
     redirect('pricelists.php');
 }
-$plan = PriceList::plan($profile, $pl['table'], (float) $pl['markup'], $products, (string) ($pl['mode'] ?? 'markup'));
+$plan = PriceList::plan($profile, PriceList::withoutSheets($pl['table'], $skipSheets), (float) $pl['markup'], $products, (string) ($pl['mode'] ?? 'markup'));
 $mode = $plan['mode'] ?? 'markup';
-$_SESSION['pl']['plan'] = ['new' => $plan['new'], 'changed' => $plan['changed'], 'markup' => $pl['markup'], 'mode' => $mode];
+$_SESSION['pl']['plan'] = ['new' => $plan['new'], 'changed' => $plan['changed'], 'markup' => $pl['markup'], 'mode' => $mode, 'skipSheets' => $skipSheets];
 
 $m = fn($v) => Store::money((string) $v);
 $pct = function ($old, $new) {
@@ -51,7 +61,7 @@ page_header('Check price list', 'prices');
     <div>
       <span class="tag"><?= h($profile['brand']) ?></span>
       <h1 class="mt-s">Check before updating</h1>
-      <p class="muted"><strong><?= h($pl['file']) ?></strong><?= $pl['date'] ? ' · effective ' . h($pl['date']) : '' ?> · <?= (int) $plan['rows'] ?> rows read</p>
+      <p class="muted"><strong><?= h($pl['file']) ?></strong><?= $pl['date'] ? ' · effective ' . h($pl['date']) : '' ?> · <?= count($pl['table']['rows']) ?> rows read<?= count($pl['table']['rows']) !== (int) $plan['rows'] ? ' · ' . (int) $plan['rows'] . ' in the ticked sheets' : '' ?></p>
     </div>
     <form method="get" class="markup-form">
       <?php if ($hasSellCol): ?>
@@ -63,6 +73,10 @@ page_header('Check price list', 'prices');
       </label>
       <?php endif; ?>
       <label>Markup %<input name="markup" value="<?= h((string) $pl['markup']) ?>" inputmode="decimal"></label>
+      <?php if (count($sheetInfo) > 1): ?>
+        <input type="hidden" name="sheets_form" value="1">
+        <?php foreach ($sheetInfo as $si): if (!in_array($si['name'], $skipSheets, true)): ?><input type="hidden" name="sheets[]" value="<?= h($si['name']) ?>"><?php endif; endforeach; ?>
+      <?php endif; ?>
       <button class="btn btn-ghost btn-sm">Recalculate</button>
     </form>
   </div>
@@ -72,6 +86,20 @@ page_header('Check price list', 'prices');
       <a href="pricelist_profile.php?id=<?= urlencode($pl['profile']) ?>&amp;from=upload">Fix the profile</a>.</div>
   <?php else: ?>
 
+  <?php if (count($sheetInfo) > 1): ?>
+  <form method="get" class="sheet-pick">
+    <input type="hidden" name="sheets_form" value="1">
+    <span class="lbl">Sheets in this file</span>
+    <?php foreach ($sheetInfo as $si): ?>
+      <label class="check"><input type="checkbox" name="sheets[]" value="<?= h($si['name']) ?>" <?= in_array($si['name'], $skipSheets, true) ? '' : 'checked' ?> onchange="this.form.submit()">
+        <?= h($si['name']) ?> <span class="muted">(<?= (int) $si['rows'] ?>)</span></label>
+    <?php endforeach; ?>
+    <noscript><button class="btn btn-ghost btn-sm">Update</button></noscript>
+  </form>
+  <?php endif; ?>
+  <?php foreach ($skipped as $si): ?>
+    <div class="alert alert-warn">Sheet “<?= h($si['name']) ?>” was not read: <?= h($si['why']) ?>.</div>
+  <?php endforeach; ?>
   <?php if (($pl['mode'] ?? '') === 'column' && !$hasSellCol): ?>
     <div class="alert alert-warn">The <?= h($profile['brand']) ?> profile has no selling-price column, so markup % is used. Add one in the profile to use the list’s own price.</div>
   <?php endif; ?>

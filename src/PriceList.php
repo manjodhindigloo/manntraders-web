@@ -23,6 +23,8 @@ class PriceList
 
     /** Virtual column holding the group heading a row sits under (e.g. "Cook Tops - Glass Top"). */
     public const GROUP_COLUMN = '(Group heading)';
+    /** Virtual column with the sheet a row came from (workbooks with several sheets). */
+    public const SHEET_COLUMN = '(Sheet)';
 
     /** Ready-made profiles offered on the Price lists page. */
     public static function presets(): array
@@ -48,7 +50,7 @@ class PriceList
             'rounding'    => 10,
             'markup'      => 30,
             'sellingMode' => 'markup',
-            'headers'     => ['Product', 'MRP NEW', 'Customer Offer', 'Offer %', 'Customer Pays', 'Dealer Margin', 'Margin %', 'Dealer Cost', self::GROUP_COLUMN],
+            'headers'     => ['Product', 'MRP', 'Customer Offer', 'Column 4', 'Customer Pays', 'Dealer Margin', 'Column 7', 'Dealer Cost', self::GROUP_COLUMN, self::SHEET_COLUMN],
         ];
     }
 
@@ -82,41 +84,120 @@ class PriceList
             $t = PdfTable::read($path);
             return ['headers' => $t['headers'], 'rows' => $t['rows'], 'text' => $t['text']];
         }
-        $sheet = SheetReader::read($path, $name); // xlsx / csv
-        $rows = $sheet['rows'];
-        // header = first row with at least 3 text cells
-        $hi = null;
-        foreach ($rows as $i => $r) {
-            $text = array_filter($r, fn($c) => $c !== '' && !is_numeric(str_replace([',', '₹', ' '], '', $c)));
-            if (count($text) >= 3) { $hi = $i; break; }
-        }
-        if ($hi === null) throw new InvalidArgumentException('Could not find the column headings in this file.');
-        $headers = array_map(fn($h) => trim((string) $h), $rows[$hi]);
-        // blank headings (e.g. Glen's unlabeled % columns) get a name so they can be told apart
-        foreach ($headers as $c => $h) if ($h === '') $headers[$c] = 'Column ' . ($c + 1);
+        return self::readSheets(SheetReader::readAll($path, $name), $name);
+    }
+
+    /**
+     * Combines every sheet of a workbook into one table.
+     * - header = first row with 3+ text cells; a following row with an empty first cell
+     *   and 2+ text cells is a second header line ("Customer" / "Pays" -> "Customer Pays")
+     * - later sheets are lined up with the first sheet's columns by name, or by position
+     *   when most headings agree (e.g. "Customer Price" vs "Customer Pays")
+     * - a row with one text cell is a group heading -> "(Group heading)" column
+     *   (sheets without headings use the sheet name); "(Sheet)" column added for workbooks
+     */
+    public static function readSheets(array $sheets, string $name = ''): array
+    {
+        $canon = null;
         $out = [];
-        $all = implode(' ', array_map(fn($r) => implode(' ', $r), array_slice($rows, 0, $hi + 1)));
-        $group = '';
-        $groups = 0;
-        foreach (array_slice($rows, $hi + 1) as $r) {
-            $vals = [];
-            foreach ($headers as $c => $_) $vals[] = trim((string) ($r[$c] ?? ''));
-            $filled = array_values(array_filter($vals, fn($v) => $v !== ''));
-            // a row with a single text cell is a group heading ("Cook Tops - Glass Top", "Island Hoods")
-            if (count($filled) === 1 && !is_numeric(str_replace([',', '₹', ' '], '', $filled[0]))) {
-                $group = $filled[0];
-                $groups++;
-                continue;
+        $text = $name;
+        $info = [];
+        $groupsSeen = 0;
+        $isText = fn($v) => $v !== '' && !is_numeric(str_replace([',', '₹', ' '], '', $v));
+
+        foreach ($sheets as $sh) {
+            $rows = $sh['rows'];
+            $hi = null;
+            foreach ($rows as $i => $r) {
+                if (count(array_filter($r, $isText)) >= 3) { $hi = $i; break; }
             }
-            if (count($filled) >= 2) { $vals[] = $group; $out[] = $vals; }
+            if ($hi === null) { $info[] = ['name' => $sh['name'], 'rows' => 0, 'used' => false, 'why' => 'no column headings found']; continue; }
+            foreach (array_slice($rows, 0, $hi + 1) as $r) $text .= ' ' . implode(' ', $r);
+
+            $hdr = array_map(fn($h) => trim((string) $h), $rows[$hi]);
+            $k = $hi + 1;
+            while ($k <= $hi + 2 && isset($rows[$k]) && trim((string) ($rows[$k][0] ?? '')) === ''
+                   && count(array_filter($rows[$k], $isText)) >= 2) {
+                foreach ($rows[$k] as $c => $v) {
+                    $v = trim((string) $v);
+                    if ($isText($v)) $hdr[$c] = trim(($hdr[$c] ?? '') . ' ' . $v);
+                }
+                $k++;
+            }
+            $width = max(count($hdr), $canon ? count($canon) : 0);
+            for ($c = 0; $c < count($hdr); $c++) if (($hdr[$c] ?? '') === '') $hdr[$c] = 'Column ' . ($c + 1);
+
+            // map this sheet's columns onto the first sheet's columns
+            if ($canon === null) {
+                $canon = $hdr;
+                $map = array_keys($hdr);
+            } else {
+                $map = [];
+                $canonNorm = array_map(fn($h) => PdfTable::norm($h), $canon);
+                $named = 0; $agree = 0; $real = 0;
+                foreach ($canon as $ci => $ch) {
+                    if (str_starts_with($ch, 'Column ')) continue;
+                    $real++;
+                    if (isset($hdr[$ci]) && PdfTable::norm($hdr[$ci]) === $canonNorm[$ci]) $agree++;
+                }
+                if ($real > 0 && $agree * 2 >= $real && count($hdr) <= count($canon) + 1) {
+                    $map = array_keys(array_slice($hdr, 0, count($canon), true));   // by position
+                } else {
+                    foreach ($hdr as $c => $h) {
+                        $ci = array_search(PdfTable::norm($h), $canonNorm, true);
+                        if ($ci !== false) { $map[$c] = $ci; $named++; }
+                    }
+                    if ($named < 3) {
+                        $info[] = ['name' => $sh['name'], 'rows' => 0, 'used' => false, 'why' => 'its columns don’t match the first sheet'];
+                        continue;
+                    }
+                }
+            }
+
+            $group = '';
+            $count = 0;
+            $sheetGroups = 0;
+            foreach (array_slice($rows, $k) as $r) {
+                $filled = array_values(array_filter(array_map(fn($v) => trim((string) $v), $r), fn($v) => $v !== ''));
+                if (count($filled) === 1 && $isText($filled[0])) { $group = $filled[0]; $sheetGroups++; continue; }
+                if (count($filled) < 2) continue;
+                $vals = array_fill(0, count($canon), '');
+                foreach ($map as $c => $ci) {
+                    if (is_int($c) && isset($r[$c])) $vals[is_int($ci) ? $ci : $c] = trim((string) $r[$c]);
+                }
+                $vals[] = $group !== '' ? $group : (count($sheets) > 1 ? $sh['name'] : '');
+                $vals[] = $sh['name'];
+                $out[] = $vals;
+                $count++;
+            }
+            $groupsSeen += $sheetGroups;
+            $info[] = ['name' => $sh['name'], 'rows' => $count, 'used' => true, 'why' => ''];
         }
-        if ($groups > 0) {
-            $headers[] = self::GROUP_COLUMN;
-        } else {
-            foreach ($out as &$o) array_pop($o);
-            unset($o);
+        if ($canon === null) throw new InvalidArgumentException('Could not find the column headings in this file.');
+
+        $headers = $canon;
+        $multi = count(array_filter($info, fn($i) => $i['used'])) > 1;
+        $keepGroup = $groupsSeen > 0 || $multi;
+        if ($keepGroup) $headers[] = self::GROUP_COLUMN;
+        if ($multi) $headers[] = self::SHEET_COLUMN;
+        foreach ($out as &$o) {
+            $sheet = array_pop($o);
+            $grp = array_pop($o);
+            if ($keepGroup) $o[] = $grp;
+            if ($multi) $o[] = $sheet;
         }
-        return ['headers' => $headers, 'rows' => $out, 'text' => $all . ' ' . $name];
+        unset($o);
+        return ['headers' => $headers, 'rows' => $out, 'text' => $text, 'sheets' => $info];
+    }
+
+    /** Drops rows from the sheets the admin chose to leave out. */
+    public static function withoutSheets(array $table, array $skip): array
+    {
+        $col = array_search(self::SHEET_COLUMN, $table['headers'], true);
+        if ($col === false || !$skip) return $table;
+        $skip = array_flip($skip);
+        $table['rows'] = array_values(array_filter($table['rows'], fn($r) => !isset($skip[$r[$col] ?? ''])));
+        return $table;
     }
 
     public static function effectiveDate(string $text): string
@@ -124,6 +205,11 @@ class PriceList
         if (preg_match('/(?:effective|w\.?\s*e\.?\s*f\.?)\s*(?:from|date)?\s*[:\-]?\s*(\d{1,2})\s*[,.\-\/ ]\s*([A-Za-z]+|\d{1,2})\s*[,.\-\/ ]\s*(\d{4})/i', $text, $m)) {
             $mon = is_numeric($m[2]) ? (int) $m[2] : (int) date('n', strtotime('1 ' . $m[2] . ' 2000'));
             if ($mon >= 1 && $mon <= 12) return sprintf('%02d-%02d-%04d', (int) $m[1], $mon, (int) $m[3]);
+        }
+        // "WEF September 1st, 2026", "w.e.f. Sept 1 - 30, 2026"
+        if (preg_match('/(?:effective|w\.?\s*e\.?\s*f\.?)\s*(?:from|date)?\s*[:\-]?\s*([A-Za-z]{3,9})\.?\s+(\d{1,2})(?:st|nd|rd|th)?\b[^0-9]{0,12}(?:\d{1,2}\s*,?\s*)?(\d{4})/i', $text, $m)) {
+            $t = strtotime('1 ' . substr($m[1], 0, 3) . ' 2000');
+            if ($t) return sprintf('%02d-%02d-%04d', (int) $m[2], (int) date('n', $t), (int) $m[3]);
         }
         return '';
     }
@@ -338,8 +424,9 @@ class PriceList
 
             $category = self::category($profile, $get($r, 'category'), $catSpelling);
 
-            $buyF = (float) $buy;
-            $sell = $useColumn ? (float) $listSell : self::roundUp($buyF * (1 + $markup / 100), $step);
+            // list prices are kept in whole rupees (Glen's Excel stores 4677.4 and shows 4677)
+            $buyF = (float) round((float) $buy);
+            $sell = $useColumn ? (float) round((float) $listSell) : self::roundUp($buyF * (1 + $markup / 100), $step);
             $item = [
                 'key' => $key, 'modelNumber' => mb_strtoupper($model), 'name' => $name !== '' ? $name : $model,
                 'brand' => $brand, 'category' => $category,

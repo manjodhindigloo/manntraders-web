@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/FirebaseClient.php';
 require_once __DIR__ . '/SheetReader.php';
+require_once __DIR__ . '/XlsReader.php';
 require_once __DIR__ . '/ProductImport.php';
 require_once __DIR__ . '/Store.php';
 require_once __DIR__ . '/PdfTable.php';

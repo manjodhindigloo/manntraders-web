@@ -17,7 +17,56 @@ class SheetReader
         if ($ext === 'csv') {
             return ['sheet' => 'CSV', 'rows' => self::readCsv($path)];
         }
-        throw new InvalidArgumentException('Please upload an .xlsx or .csv file (old .xls files are not supported — open it in Excel and "Save As" .xlsx).');
+        if ($ext === 'xls') {
+            $sheets = array_values(array_filter(XlsReader::readSheets($path), fn($s) => !$s['hidden']));
+            if (!$sheets) throw new InvalidArgumentException('The workbook has no visible sheets.');
+            $pick = $sheets[0];
+            foreach ($sheets as $s) if (strcasecmp(trim($s['name']), 'Products') === 0) { $pick = $s; break; }
+            return ['sheet' => $pick['name'], 'rows' => $pick['rows']];
+        }
+        throw new InvalidArgumentException('Please upload an .xlsx, .xls or .csv file.');
+    }
+
+    /**
+     * Every visible sheet of a workbook (xlsx / xls), or the single CSV table.
+     * @return array<int, array{name:string, rows:array}>
+     */
+    public static function readAll(string $path, string $originalName): array
+    {
+        $ext = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+        if ($ext === 'csv') return [['name' => 'CSV', 'rows' => self::readCsv($path)]];
+        if ($ext === 'xls') {
+            return array_values(array_map(fn($s) => ['name' => $s['name'], 'rows' => $s['rows']],
+                array_filter(XlsReader::readSheets($path), fn($s) => !$s['hidden'])));
+        }
+        if ($ext !== 'xlsx') throw new InvalidArgumentException('Please upload an .xlsx, .xls or .csv file.');
+        if (!class_exists('ZipArchive')) {
+            throw new RuntimeException('The PHP "zip" extension is required to read .xlsx files. Enable it in your hosting panel, or upload a .csv instead.');
+        }
+        $zip = new ZipArchive();
+        if ($zip->open($path) !== true) throw new InvalidArgumentException('This file is not a valid .xlsx workbook.');
+        try {
+            $wb = self::loadXml($zip->getFromName('xl/workbook.xml'));
+            $rels = self::loadXml($zip->getFromName('xl/_rels/workbook.xml.rels'));
+            if (!$wb || !$rels) throw new InvalidArgumentException('This file is not a valid .xlsx workbook.');
+            $targets = [];
+            foreach ($rels->Relationship as $rel) $targets[(string) $rel['Id']] = (string) $rel['Target'];
+            $shared = self::sharedStrings($zip);
+            $out = [];
+            foreach ($wb->sheets->sheet as $s) {
+                if (in_array((string) $s['state'], ['hidden', 'veryHidden'], true)) continue;
+                $rid = (string) $s->attributes('http://schemas.openxmlformats.org/officeDocument/2006/relationships')['id'];
+                $t = ltrim($targets[$rid] ?? '', '/');
+                if ($t === '') continue;
+                $t = str_starts_with($t, 'xl/') ? $t : 'xl/' . $t;
+                $xml = $zip->getFromName($t);
+                if ($xml === false) continue;
+                $out[] = ['name' => (string) $s['name'], 'rows' => self::parseSheet($xml, $shared)];
+            }
+            return $out;
+        } finally {
+            $zip->close();
+        }
     }
 
     // ------------------------------------------------------------------ CSV

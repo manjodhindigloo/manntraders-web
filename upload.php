@@ -61,10 +61,10 @@ page_header('Bulk upload', 'upload');
 
   <form method="post" enctype="multipart/form-data" class="dropzone" id="dropzone">
     <?= csrf_field() ?>
-    <input type="file" name="file" id="file" accept=".xlsx,.csv" required>
+    <input type="file" name="file" id="file" accept=".xlsx,.xls,.csv" required>
     <label for="file" class="drop-label">
       <span class="drop-icon">⬆</span>
-      <span><strong>Choose an .xlsx or .csv file</strong> or drag it here</span>
+      <span><strong>Choose an .xlsx, .xls or .csv file</strong> or drag it here</span>
       <span class="muted small" id="file-name">Max <?= $maxMb ?> MB · up to <?= (int) cfg('max_rows') ?> rows</span>
     </label>
     <button class="btn btn-primary" type="submit">Check file</button>

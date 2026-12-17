@@ -98,6 +98,13 @@ If Glen renames a product in a later list, it shows up as a new product.
 
 **Selling price, chosen at each upload:** either *purchase + markup %* (rounded up to ₹10), or *the list's own selling price* (e.g. Glen's Customer Pays, used as printed). The second option works for profiles that have a selling-price column. You can switch on the preview page, and the profile remembers your last choice.
 
+**Glen's complete dealer list (.xls, several sheets)** is supported too, e.g. *Punjab Dealer List Sept 2026*: Cooking Ranges & Built-in, Chimneys, Cook tops, LA Online, SA Std, SA Online.
+- **Old Excel files (.xls)** are read by a small built-in reader (`src/XlsReader.php`); no extra PHP extensions are needed.
+- **Every sheet is read.** Two-line headings ("Customer" / "Pays") are joined, and sheets with slightly different headings (e.g. "Customer Price", "Net realisation") are lined up by column position.
+- **Choose which sheets to include** on the preview page, e.g. untick the *Online* sheets. The profile remembers the choice for next time.
+- **Prices are kept in whole rupees:** Glen's Excel stores 4677.4 and 5846.75, and they're saved as 4677 and 5847, the same as Glen's printed list.
+- Sheets without group headings use the sheet name as the group.
+
 **Group headings:** in Excel and CSV lists, a row with only one text cell is treated as a group heading. It appears as a **(Group heading)** column that can be used as the category.
 
 **Category names:** each profile has a rename table listing every category found in the brand's list, e.g. `STORAGE` → `Geyser / Water Heater` or `BUILT IN HOB` → `Build In Hob`. Leave a row blank to keep the brand's name in normal case. Renames apply to new products; existing products keep their category. Open it from the profile's **Edit** button, or from **Rename categories** on the preview page.
@@ -111,7 +118,7 @@ If Glen renames a product in a later list, it shows up as a new product.
 
 Profiles are stored as JSON files in `data/profiles/` on your server, one per admin. That folder must be writable by PHP and is blocked from the web. Back it up with the site.
 
-PDF reading uses the bundled [smalot/pdfparser](https://github.com/smalot/pdfparser) (LGPL-3.0, in `src/vendor/Smalot`). It needs the PHP `zlib` and `iconv` extensions, which are standard.
+Upload formats: PDF, Excel (.xlsx and old .xls) and CSV. PDF reading uses the bundled [smalot/pdfparser](https://github.com/smalot/pdfparser) (LGPL-3.0, in `src/vendor/Smalot`). It needs the PHP `zlib` and `iconv` extensions, which are standard.
 
 ## Firebase security rules
 

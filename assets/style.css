@@ -225,3 +225,5 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .sell-mode { display: flex; flex-direction: column; gap: 2px; } .sell-mode .check { margin: 0; font-size: 13.5px; }
 .pl-upload { grid-template-columns: 1.5fr 1.2fr 1.6fr 0.6fr auto; }
 @media (max-width: 860px) { .pl-upload { grid-template-columns: 1fr; } }
+.sheet-pick { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 14px; background: #f8fafc; border: 1px solid var(--line); border-radius: 12px; margin: 10px 0; }
+.sheet-pick .lbl { margin: 0 6px 0 0; } .sheet-pick .check { margin: 0; font-size: 13.5px; }

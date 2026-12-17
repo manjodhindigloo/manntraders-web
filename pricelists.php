@@ -35,8 +35,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect('pricelists.php');
         }
         $name = basename((string) $f['name']);
-        if (!in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['pdf', 'xlsx', 'csv'], true)) {
-            flash('error', 'Upload a .pdf, .xlsx or .csv price list.');
+        if (!in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), ['pdf', 'xlsx', 'xls', 'csv'], true)) {
+            flash('error', 'Upload a .pdf, .xlsx, .xls or .csv price list.');
             redirect('pricelists.php');
         }
         $mode = ($_POST['mode'] ?? 'markup') === 'column' ? 'column' : 'markup';
@@ -98,8 +98,8 @@ page_header('Price lists', 'prices');
 
   <form method="post" enctype="multipart/form-data" class="pl-upload" data-busy="Reading price list…">
     <?= csrf_field() ?><input type="hidden" name="action" value="upload">
-    <label>Price list file (.pdf, .xlsx, .csv)
-      <input type="file" name="file" accept=".pdf,.xlsx,.csv" required>
+    <label>Price list file (.pdf, .xlsx, .xls, .csv)
+      <input type="file" name="file" accept=".pdf,.xlsx,.xls,.csv" required>
     </label>
     <label>Brand profile
       <select name="profile">

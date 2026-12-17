@@ -33,6 +33,7 @@ $profile = PriceList::profile($user['uid'], (string) $pl['profile']);
 if ($profile) {
     $profile['markup'] = $plan['markup'];
     $profile['sellingMode'] = $plan['mode'] ?? 'markup';
+    if (isset($plan['skipSheets'])) $profile['skipSheets'] = $plan['skipSheets'];
     $profile['lastUsed'] = date('c');
     try { PriceList::saveProfile($user['uid'], $profile); } catch (Throwable $e) { /* not critical */ }
 }
