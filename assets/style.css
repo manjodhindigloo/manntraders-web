@@ -231,3 +231,4 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .rule-help pre { background: #0f172a; color: #e2e8f0; padding: 14px 16px; border-radius: 10px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
 .store-id { margin: 6px 0 4px; } .store-id code { font-size: 14px; padding: 8px 12px; display: inline-block; }
 .narrow-field { max-width: 420px; }
+.name-parts { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; } .name-parts select { margin: 0; } .name-parts .lbl { margin-bottom: 0; }

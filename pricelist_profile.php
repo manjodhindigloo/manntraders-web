@@ -76,10 +76,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $p['markup'] = is_numeric($_POST['markup'] ?? '') ? (float) $_POST['markup'] : ($p['markup'] ?? 30);
     $p['map'] = [];
     foreach (PriceList::FIELDS as $field => [$label, $req]) {
+        if ($field === 'name') {
+            // the name may be built from up to 3 columns (e.g. Category + CAP/STAR + COLOR)
+            $parts = array_values(array_unique(array_filter(array_map('strval', (array) ($_POST['map']['name'] ?? [])), fn($v) => in_array($v, $headers, true))));
+            $p['map']['name'] = count($parts) > 1 ? $parts : ($parts[0] ?? '');
+            if (!$parts) $errors[] = "Choose the column for “{$label}”.";
+            continue;
+        }
         $v = (string) ($_POST['map'][$field] ?? '');
         $p['map'][$field] = in_array($v, $headers, true) ? $v : '';
         if ($req && $p['map'][$field] === '') $errors[] = "Choose the column for “{$label}”.";
     }
+    $p['nameTitleCase'] = !empty($_POST['nameTitleCase']);
     if ($p['brand'] === '') $errors[] = 'Enter the brand name.';
     // the same column may fill two fields (Glen: "Product" is both model number and name)
     $p['headers'] = $headers;
@@ -132,7 +140,21 @@ page_header($profile ? 'Edit ' . $profile['brand'] . ' profile' : 'New brand pro
 
     <h2 class="mt">Columns</h2>
     <div class="map-grid">
-      <?php foreach (PriceList::FIELDS as $field => [$label, $req]): ?>
+      <?php foreach (PriceList::FIELDS as $field => [$label, $req]):
+        if ($field === 'name'):
+          $nameParts = array_values((array) ($p['map']['name'] ?? []));
+      ?>
+        <div class="name-parts">
+          <span class="lbl">Product name *</span>
+          <?php for ($n = 0; $n < 3; $n++): ?>
+            <select name="map[name][]">
+              <option value=""><?= $n === 0 ? 'Choose column…' : '+ add another column (optional)' ?></option>
+              <?php foreach ($headers as $hd): ?><option <?= ($nameParts[$n] ?? '') === $hd ? 'selected' : '' ?>><?= h($hd) ?></option><?php endforeach; ?>
+            </select>
+          <?php endfor; ?>
+          <span class="muted small">No name column? Pick several, e.g. Category + CAP/STAR + COLOR.</span>
+        </div>
+      <?php continue; endif; ?>
         <label><?= h($label) ?><?= $req ? ' *' : '' ?>
           <select name="map[<?= h($field) ?>]">
             <option value=""><?= $req ? 'Choose column…' : '— not used —' ?></option>
@@ -157,6 +179,7 @@ page_header($profile ? 'Edit ' . $profile['brand'] . ' profile' : 'New brand pro
         <input name="markup" value="<?= h((string) ($p['markup'] ?? 30)) ?>" inputmode="decimal">
       </label>
       <label class="check span-2"><input type="checkbox" name="titleCase" value="1" <?= !empty($p['titleCase']) ? 'checked' : '' ?>> Write categories in normal case (“BUILT IN HOB” → “Built In Hob”)</label>
+      <label class="check span-2"><input type="checkbox" name="nameTitleCase" value="1" <?= !empty($p['nameTitleCase']) ? 'checked' : '' ?>> Write product names in normal case — useful when the name is built from several columns (“DIRECT COOL REFRIGERATOR 175L Inox” → “Direct Cool Refrigerator 175L Inox”)</label>
     </div>
 
     <?php if ($catRows): ?>

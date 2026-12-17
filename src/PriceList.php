@@ -29,7 +29,42 @@ class PriceList
     /** Ready-made profiles offered on the Price lists page. */
     public static function presets(): array
     {
-        return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset(), 'whirlpool' => self::whirlpoolPreset()];
+        return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset(), 'whirlpool' => self::whirlpoolPreset(), 'voltasbeko' => self::voltasBekoPreset()];
+    }
+
+    /**
+     * Voltas Beko: MODEL is the model number; no name column, so the name is built
+     * from Category + CAP/STAR + COLOR. Purchase price = NLC; selling price by markup.
+     */
+    public static function voltasBekoPreset(): array
+    {
+        return [
+            'brand'    => 'Voltas Beko',
+            'detect'   => 'VOLTAS',
+            'map'      => [
+                'modelNumber'    => 'MODEL',
+                'name'           => ['Category', 'CAP/STAR', 'COLOR'],
+                'purchasePrice'  => 'NLC',
+                'category'       => 'Category',
+                'description'    => 'Features / Description',
+                'warrantyPeriod' => 'WRNT',
+                'remarks'        => 'Remarks',
+            ],
+            'titleCase'     => true,
+            'nameTitleCase' => true,
+            'rounding'      => 10,
+            'markup'        => 30,
+            'sellingMode'   => 'markup',
+            'headers'       => ['Category', 'WRNT', 'MODEL', 'Code', 'CAP/STAR', 'COLOR', 'Features / Description', 'MRP', 'DP', 'NLC', 'Remarks'],
+            'categoryMap'   => [
+                'DIRECTCOOLREFRIGERATOR'  => ['from' => 'DIRECT COOL REFRIGERATOR', 'to' => 'Refrigerator'],
+                'FROSTFREE'               => ['from' => 'FROST FREE', 'to' => 'Refrigerator'],
+                'SEMIAUTOWASHINGMACHINE'  => ['from' => 'SEMI-AUTO WASHING MACHINE', 'to' => 'Washing Machine'],
+                'FULLYAUTOWASHINGMACHINE' => ['from' => 'FULLY AUTO WASHING MACHINE', 'to' => 'Washing Machine'],
+                'DISHWASHER'              => ['from' => 'DISHWASHER', 'to' => 'Dishwasher'],
+                'MICROWAVE'               => ['from' => 'MICROWAVE', 'to' => 'Microwave Oven'],
+            ],
+        ];
     }
 
     /** Whirlpool: Category | Model (code) | Product | NLC (net landing cost). No selling-price column. */
@@ -311,7 +346,17 @@ class PriceList
         $cols = [];
         $missing = [];
         foreach ($profile['map'] as $field => $header) {
-            if ($header === '' || $header === null) continue;
+            if ($header === '' || $header === null || $header === []) continue;
+            if (is_array($header)) {            // several columns joined, e.g. Category + CAP/STAR + COLOR
+                $list = [];
+                foreach ($header as $h) {
+                    $k = PdfTable::norm((string) $h);
+                    if (isset($idx[$k])) $list[] = $idx[$k];
+                    else $missing[] = (string) $h;
+                }
+                if ($list) $cols[$field] = $list;
+                continue;
+            }
             $k = PdfTable::norm($header);
             if (isset($idx[$k])) $cols[$field] = $idx[$k];
             else $missing[] = $header;
@@ -360,7 +405,7 @@ class PriceList
     {
         $keep = ['OTG', 'OFR', 'LED', 'TV', 'AC', 'RO', 'UV', 'LPG', 'PTC', 'SS', 'CT', 'BLDC', 'DX', 'LK', 'SK', 'HD', 'UHD', 'QLED', 'OLED', 'IFB', 'BLDC'];
         $s = trim(preg_replace('/\s+/', ' ', $s));
-        return preg_replace_callback('/[A-Za-z][A-Za-z\']*/', function ($m) use ($keep) {
+        return preg_replace_callback('/(?<![0-9A-Za-z])[A-Za-z][A-Za-z\']*/', function ($m) use ($keep) {
             $w = $m[0];
             $up = strtoupper($w);
             if (in_array($up, $keep, true)) return $up;
@@ -384,6 +429,32 @@ class PriceList
         $c = !empty($profile['titleCase']) ? self::titleCase($raw) : $raw;
         $ck = strtolower(preg_replace('/[^a-z0-9]/i', '', $c));
         return $catSpelling[$ck] ?? $c;
+    }
+
+    /**
+     * Product name built from several columns (e.g. Category + CAP/STAR + COLOR):
+     * "DIRECT COOL REFRIGERATOR 175L 1★ Inox" -> "Direct Cool Refrigerator 175L 1★ Inox".
+     * When the category column is part of the name and the category was renamed,
+     * missing words of the new name are added: "FROST FREE" + Refrigerator ->
+     * "Frost Free Refrigerator 240L 3★ …"; "MICROWAVE" + Microwave Oven -> "Microwave Oven …".
+     */
+    public static function builtName(array $profile, array $row, array $cols, string $category): string
+    {
+        $parts = [];
+        foreach ($cols['name'] as $c) {
+            $v = trim((string) ($row[$c] ?? ''));
+            if ($v === '') continue;
+            if (isset($cols['category']) && $c === $cols['category'] && $category !== '') {
+                $have = array_map('strtolower', preg_split('/[^A-Za-z0-9]+/', $v, -1, PREG_SPLIT_NO_EMPTY));
+                foreach (preg_split('/\s+/', $category) as $w) {
+                    $wk = strtolower(preg_replace('/[^A-Za-z0-9]/', '', $w));
+                    if ($wk !== '' && !in_array($wk, $have, true)) { $v .= ' ' . $w; $have[] = $wk; }
+                }
+            }
+            $parts[] = $v;
+        }
+        $name = trim(preg_replace('/\s+/u', ' ', implode(' ', $parts)));
+        return !empty($profile['nameTitleCase']) ? self::titleCase($name) : $name;
     }
 
     public static function roundUp(float $v, int $step): float
@@ -414,6 +485,12 @@ class PriceList
 
         $step = (int) ($profile['rounding'] ?? 10);
         $brand = trim((string) $profile['brand']);
+        // reuse the store's existing spelling of this brand (e.g. "VOLTAS beko" from the app's brand list)
+        $spellings = [];
+        foreach ($products as $p) {
+            if (strcasecmp(trim($p['brand']), $brand) === 0 && trim($p['brand']) !== $brand) $spellings[trim($p['brand'])] = ($spellings[trim($p['brand'])] ?? 0) + 1;
+        }
+        if ($spellings) { arsort($spellings); $brand = (string) array_key_first($spellings); }
 
         // existing products by normalized model / id
         $byKey = [];
@@ -427,7 +504,15 @@ class PriceList
         }
 
         $seen = [];
-        $get = fn(array $r, string $f) => isset($cols[$f]) ? trim((string) ($r[$cols[$f]] ?? '')) : '';
+        $get = function (array $r, string $f) use ($cols): string {
+            if (!isset($cols[$f])) return '';
+            if (is_array($cols[$f])) {
+                $parts = [];
+                foreach ($cols[$f] as $c) { $v = trim((string) ($r[$c] ?? '')); if ($v !== '') $parts[] = $v; }
+                return trim(preg_replace('/\s+/u', ' ', implode(' ', $parts)));
+            }
+            return trim((string) ($r[$cols[$f]] ?? ''));
+        };
         foreach ($table['rows'] as $n => $r) {
             $model = $get($r, 'modelNumber');
             $name = $get($r, 'name');
@@ -465,6 +550,9 @@ class PriceList
             }
 
             $category = self::category($profile, $get($r, 'category'), $catSpelling);
+            if (is_array($cols['name'] ?? null)) {
+                $name = self::builtName($profile, $r, $cols, $category);
+            }
 
             // list prices are kept in whole rupees (Glen's Excel stores 4677.4 and shows 4677)
             $buyF = (float) round((float) $buy);

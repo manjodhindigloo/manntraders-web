@@ -108,6 +108,22 @@ A ready-made **Whirlpool** profile is available too, for lists like *Whirlpool_P
 
 Whirlpool lists have no selling-price column, so the selling price always uses the markup %. The sheet itself doesn't mention Whirlpool. If "Whirlpool" isn't in the file name either (e.g. `Book1.xlsx`), the profile is still picked when its columns match and no other profile does; the preview then asks you to confirm the brand.
 
+A ready-made **Voltas Beko** profile handles lists like *Voltas_Beko_Price_List_01_Dec_2026.xlsx*. That list has no product-name column, so the name is **built from several columns**:
+
+| Our field | Voltas Beko column |
+|---|---|
+| modelNumber | MODEL (e.g. `RDC-208D1-1D0-XIR`; rows like `… -WSE /BSE` cover two colours and are kept as one product) |
+| name | Category + CAP/STAR + COLOR → "Direct Cool Refrigerator 175L 1★ Inox", "Frost Free Refrigerator 230L 1★ Inox" |
+| purchasePrice | NLC (incl. GST) |
+| category | Category → Refrigerator / Washing Machine / Dishwasher / Microwave Oven |
+| description | Features / Description |
+| warrantyPeriod | WRNT (e.g. `1+9`) |
+| remarks | Remarks |
+
+Any profile can build the name from up to 3 columns: pick them under *Product name* in the profile. Tick *Write product names in normal case* to tidy capitals. When the category is part of the name and it was renamed, missing words are added ("FROST FREE" + Refrigerator → "Frost Free Refrigerator …").
+
+**Brand spelling:** new products reuse the spelling your store already uses for that brand, e.g. "VOLTAS beko" from the app's brand list. This avoids the same brand appearing twice in filters.
+
 **Selling price, chosen at each upload:** either *purchase + markup %* (rounded up to ₹10), or *the list's own selling price* (e.g. Glen's Customer Pays, used as printed). The second option works for profiles that have a selling-price column. You can switch on the preview page, and the profile remembers your last choice.
 
 **Glen's complete dealer list (.xls, several sheets)** is supported too, e.g. *Punjab Dealer List Sept 2026*: Cooking Ranges & Built-in, Chimneys, Cook tops, LA Online, SA Std, SA Online.
