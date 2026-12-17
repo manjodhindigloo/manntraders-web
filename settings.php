@@ -46,10 +46,11 @@ page_header('Store settings', 'settings');
       <label>Store name
         <input name="storeName" value="<?= h($name) ?>" required minlength="2" maxlength="60" autocomplete="organization">
       </label>
-      <label>Store ID
-        <input value="<?= h($user['storeId']) ?>" readonly>
-        <span class="muted small">Fixed — used inside QR codes, can’t be changed.</span>
-      </label>
+      <div>
+        <span class="lbl">Store ID</span>
+        <p class="store-id"><code><?= h($user['storeId']) ?></code></p>
+        <span class="muted small">Can’t be changed: your products, users and QR codes are linked to it.</span>
+      </div>
     </div>
     <div class="actions">
       <button class="btn btn-primary" type="submit">Save store name</button>

@@ -229,3 +229,4 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .sheet-pick .lbl { margin: 0 6px 0 0; } .sheet-pick .check { margin: 0; font-size: 13.5px; }
 .store-link { color: inherit; text-decoration: none; } .store-link:hover { color: var(--blue); text-decoration: underline; }
 .rule-help pre { background: #0f172a; color: #e2e8f0; padding: 14px 16px; border-radius: 10px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
+.store-id { margin: 6px 0 4px; } .store-id code { font-size: 14px; padding: 8px 12px; display: inline-block; }
