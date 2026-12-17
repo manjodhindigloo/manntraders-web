@@ -59,7 +59,7 @@ page_header('Check price list', 'prices');
 <section class="card">
   <div class="row-between">
     <div>
-      <span class="tag"><?= h($profile['brand']) ?></span>
+      <span class="tag"><?= h(PriceList::label($profile)) ?></span>
       <h1 class="mt-s">Check before updating</h1>
       <p class="muted"><strong><?= h($pl['file']) ?></strong><?= $pl['date'] ? ' · effective ' . h($pl['date']) : '' ?> · <?= count($pl['table']['rows']) ?> rows read<?= count($pl['table']['rows']) !== (int) $plan['rows'] ? ' · ' . (int) $plan['rows'] . ' in the ticked sheets' : '' ?></p>
     </div>
@@ -82,7 +82,7 @@ page_header('Check price list', 'prices');
   </div>
 
   <?php if ($plan['missingColumns']): ?>
-    <div class="alert alert-error">These columns from the <?= h($profile['brand']) ?> profile were not found in this file: <strong><?= h(implode(', ', $plan['missingColumns'])) ?></strong>. The brand may have changed its layout.
+    <div class="alert alert-error">These columns from the <?= h(PriceList::label($profile)) ?> profile were not found in this file: <strong><?= h(implode(', ', $plan['missingColumns'])) ?></strong>. The brand may have changed its layout.
       <a href="pricelist_profile.php?id=<?= urlencode($pl['profile']) ?>&amp;from=upload">Fix the profile</a>.</div>
   <?php else: ?>
 

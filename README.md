@@ -135,6 +135,17 @@ A ready-made **IFB** profile handles both the front load and top load lists (*IF
 
 IFB profiles added before top-load support are upgraded automatically (only if their pattern was never edited).
 
+A second ready-made IFB profile, **IFB Microwave**, handles *IFB_Microwave_Price_List.xlsx* (Product | SAP Description | CAT | LTR | MRP | New DP):
+
+| Our field | IFB Microwave column |
+|---|---|
+| modelNumber | SAP Description, with "MICROWAVE OVEN" / "MICRO WAVE OVEN" removed → `20BC4`, `20PM-MEC2` |
+| name | pattern `{CAT} Microwave Oven {LTR} L {Model number}` → "Convection Microwave Oven 20 L 20BC4", "Solo Microwave Oven 20 L 20PM-MEC2" |
+| purchasePrice | New DP |
+| category | Product: `MWO` → Microwave Oven |
+
+**One brand, several layouts:** a brand can have more than one profile. Give each a *Profile name* (e.g. "IFB Washing Machine", "IFB Microwave"). When you upload, the profile whose columns match the file is picked. *Remove these words from model numbers* cleans model numbers that include the product type, and `{Model number}` in a name pattern is that cleaned model number (its capitals are kept as they are).
+
 **Brand spelling:** new products reuse the spelling your store already uses for that brand, e.g. "VOLTAS beko" from the app's brand list. This avoids the same brand appearing twice in filters.
 
 **Selling price, chosen at each upload:** either *purchase + markup %* (rounded up to ₹10), or *the list's own selling price* (e.g. Glen's Customer Pays, used as printed). The second option works for profiles that have a selling-price column. You can switch on the preview page, and the profile remembers your last choice.

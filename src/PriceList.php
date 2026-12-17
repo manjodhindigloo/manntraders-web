@@ -24,12 +24,45 @@ class PriceList
     /** Virtual column holding the group heading a row sits under (e.g. "Cook Tops - Glass Top"). */
     public const GROUP_COLUMN = '(Group heading)';
     /** Virtual column with the sheet a row came from (workbooks with several sheets). */
+    /** In a name pattern, {Model number} is the cleaned model number (after "remove words"). */
+    public const MODEL_TOKEN = 'Model number';
+
     public const SHEET_COLUMN = '(Sheet)';
 
     /** Ready-made profiles offered on the Add/Update Bulk Products page. */
     public static function presets(): array
     {
-        return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset(), 'whirlpool' => self::whirlpoolPreset(), 'voltasbeko' => self::voltasBekoPreset(), 'ifb' => self::ifbPreset()];
+        return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset(), 'whirlpool' => self::whirlpoolPreset(), 'voltasbeko' => self::voltasBekoPreset(), 'ifb' => self::ifbPreset(), 'ifbmicrowave' => self::ifbMicrowavePreset()];
+    }
+
+    /**
+     * IFB microwave ovens: Product (MWO) | SAP Description ("MICRO WAVE OVEN 20BC4") | CAT | LTR | MRP | New DP.
+     * Model number is the code after "MICRO WAVE OVEN"; purchase = New DP.
+     */
+    public static function ifbMicrowavePreset(): array
+    {
+        return [
+            'brand'      => 'IFB',
+            'label'      => 'IFB Microwave',
+            'detect'     => 'IFB',
+            'map'        => [
+                'modelNumber'   => 'SAP Description',
+                'name'          => 'SAP Description',
+                'purchasePrice' => 'New DP',
+                'category'      => 'Product',
+            ],
+            'modelStrip'    => 'MICROWAVE OVEN, MICRO WAVE OVEN',
+            'nameTemplate'  => '{CAT} Microwave Oven {LTR} L {Model number}',
+            'titleCase'     => true,
+            'nameTitleCase' => true,
+            'rounding'      => 10,
+            'markup'        => 30,
+            'sellingMode'   => 'markup',
+            'headers'       => ['Product', 'SAP Description', 'CAT', 'LTR', 'MRP', 'New DP'],
+            'categoryMap'   => [
+                'MWO' => ['from' => 'MWO', 'to' => 'Microwave Oven'],
+            ],
+        ];
     }
 
     /**
@@ -40,6 +73,7 @@ class PriceList
     {
         return [
             'brand'    => 'IFB',
+            'label'    => 'IFB Washing Machine',
             'detect'   => 'IFB',
             'map'      => [
                 'modelNumber'   => 'MODEL',
@@ -379,6 +413,9 @@ class PriceList
             if (($p['nameTemplate'] ?? '') === 'Front Load Washing Machine {KG} Kg {MODEL}') {
                 $p['nameTemplate'] = self::ifbPreset()['nameTemplate'];
             }
+            if (($p['nameTemplate'] ?? '') === self::ifbPreset()['nameTemplate'] && trim((string) ($p['label'] ?? '')) === '') {
+                $p['label'] = self::ifbPreset()['label'];
+            }
         }
         unset($p);
         uasort($list, fn($a, $b) => strcasecmp($a['brand'], $b['brand']));
@@ -440,7 +477,7 @@ class PriceList
             else $missing[] = $header;
         }
         foreach (self::patternColumns((string) ($profile['nameTemplate'] ?? '')) as $h) {
-            if (!isset($idx[PdfTable::norm($h)])) $missing[] = $h;
+            if (!isset($idx[PdfTable::norm($h)]) && PdfTable::norm($h) !== PdfTable::norm(self::MODEL_TOKEN)) $missing[] = $h;
         }
         return [$cols, $missing];
     }
@@ -471,18 +508,54 @@ class PriceList
     }
 
     /** Fills a name pattern with the row's values; tidies spaces. */
-    public static function fillPattern(array $profile, array $row, array $headers): string
+    public static function fillPattern(array $profile, array $row, array $headers, string $model = ''): string
     {
         $idx = [];
         foreach ($headers as $i => $h) $idx[PdfTable::norm($h)] = $i;
-        $name = preg_replace_callback('/\{([^{}]+)\}/', function ($m) use ($idx, $row) {
+        $name = preg_replace_callback('/\{([^{}]+)\}/', function ($m) use ($idx, $row, $model) {
             [$col, $map] = self::patternToken($m[1]);
             $i = $idx[PdfTable::norm($col)] ?? null;
-            $v = SheetReader::normalizeNumber($i === null ? '' : trim((string) ($row[$i] ?? '')));
+            if ($i === null && PdfTable::norm($col) === PdfTable::norm(self::MODEL_TOKEN)) {
+                return "\x01"; // put back after normal-casing: model codes keep their capitals
+            } else {
+                $v = SheetReader::normalizeNumber($i === null ? '' : trim((string) ($row[$i] ?? '')));
+            }
             return $map[PdfTable::norm($v)] ?? $v;
         }, (string) $profile['nameTemplate']);
         $name = trim(preg_replace('/\s+/u', ' ', $name), " -–—");
-        return !empty($profile['nameTitleCase']) ? self::titleCase($name) : $name;
+        if (!empty($profile['nameTitleCase'])) $name = self::titleCase($name);
+        return str_replace("\x01", $model, $name);
+    }
+
+    /** Profile's "remove these words from model numbers", e.g. "MICRO WAVE OVEN 20BC4" -> "20BC4". */
+    public static function stripModel(array $profile, string $model): string
+    {
+        $words = array_filter(array_map('trim', explode(',', (string) ($profile['modelStrip'] ?? ''))), 'strlen');
+        if (!$words) return $model;
+        usort($words, fn($a, $b) => mb_strlen($b) <=> mb_strlen($a)); // longest first
+        foreach ($words as $w) {
+            $re = implode('\s*', array_map(fn($x) => preg_quote($x, '/'), preg_split('/\s+/u', $w)));
+            $model = preg_replace('/(?<![\p{L}\p{N}])' . $re . '(?![\p{L}\p{N}])/iu', ' ', $model);
+        }
+        return trim(preg_replace('/\s+/u', ' ', $model), " -–—");
+    }
+
+    /** Name shown for a profile: "IFB Microwave" when a brand has more than one list layout. */
+    public static function label(array $p): string
+    {
+        $l = trim((string) ($p['label'] ?? ''));
+        return $l !== '' ? $l : (string) $p['brand'];
+    }
+
+    /** Has this ready-made profile already been added? (older profiles have no 'preset' key) */
+    public static function presetAdded(string $key, array $preset, array $profiles): bool
+    {
+        foreach ($profiles as $p) {
+            if (($p['preset'] ?? '') === $key) return true;
+            if (!isset($p['preset']) && strcasecmp($p['brand'], $preset['brand']) === 0
+                && PdfTable::norm((string) ($p['map']['modelNumber'] ?? '')) === PdfTable::norm((string) $preset['map']['modelNumber'])) return true;
+        }
+        return false;
     }
 
     /** Best profile for a file (see detectHow()). */
@@ -637,7 +710,7 @@ class PriceList
             return trim((string) ($r[$cols[$f]] ?? ''));
         };
         foreach ($table['rows'] as $n => $r) {
-            $model = $get($r, 'modelNumber');
+            $model = self::stripModel($profile, $get($r, 'modelNumber'));
             $name = $get($r, 'name');
             $buy = ProductImport::cleanPrice($get($r, 'purchasePrice'));
             if ($model === '' && $name === '' && $buy === '') continue;
@@ -674,7 +747,7 @@ class PriceList
 
             $category = self::category($profile, $get($r, 'category'), $catSpelling);
             if (trim((string) ($profile['nameTemplate'] ?? '')) !== '') {
-                $name = self::fillPattern($profile, $r, $table['headers']);
+                $name = self::fillPattern($profile, $r, $table['headers'], mb_strtoupper($model));
             } elseif (is_array($cols['name'] ?? null)) {
                 $name = self::builtName($profile, $r, $cols, $category);
             }

@@ -23,8 +23,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $preset = PriceList::presets()[(string) ($_POST['preset'] ?? '')] ?? null;
         try {
             if (!$preset) throw new InvalidArgumentException('Unknown ready-made profile.');
+            $preset['preset'] = (string) $_POST['preset'];
             PriceList::saveProfile($uid, $preset);
-            flash('success', $preset['brand'] . ' profile added. You can now upload ' . $preset['brand'] . ' price lists.');
+            flash('success', PriceList::label($preset) . ' profile added. You can now upload ' . PriceList::label($preset) . ' price lists.');
         } catch (Throwable $e) {
             flash('error', $e->getMessage());
         }
@@ -107,7 +108,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } elseif ($matches > 1) {
                 flash('error', 'More than one of your brand profiles fits this file, so the brand couldn’t be chosen automatically. Go back and pick the brand under “Brand profile”, or set it up below.');
             } elseif ($profiles) {
-                flash('success', 'None of your brand profiles (' . implode(', ', array_map(fn($p) => $p['brand'], $profiles)) . ') fits this file’s columns. If it’s a new brand, tell us once which column is which — it will be remembered. If it belongs to one of those brands, go back and pick it under “Brand profile”.');
+                flash('success', 'None of your brand profiles (' . implode(', ', array_map(fn($p) => PriceList::label($p), $profiles)) . ') fits this file’s columns. If it’s a new brand, tell us once which column is which — it will be remembered. If it belongs to one of those brands, go back and pick it under “Brand profile”.');
             } else {
                 flash('success', 'This looks like a new brand. Tell us once which column is which — it will be remembered next time.');
             }
@@ -119,7 +120,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $profiles = PriceList::profiles($uid);
 $have = array_map(fn($p) => strtolower($p['brand']), $profiles);
-$missingPresets = array_filter(PriceList::presets(), fn($pr) => !in_array(strtolower($pr['brand']), $have, true));
+$missingPresets = array_filter(PriceList::presets(), fn($pr, $key) => !PriceList::presetAdded($key, $pr, $profiles), ARRAY_FILTER_USE_BOTH);
 $lastMarkup = $profiles ? (reset($profiles)['markup'] ?? 30) : 30;
 
 $popup = $_SESSION['plPopup'] ?? null;
@@ -154,7 +155,7 @@ page_header('Add/Update Bulk Products', 'prices');
     <label>Brand profile
       <select name="profile">
         <option value="auto">Detect automatically</option>
-        <?php foreach ($profiles as $id => $p): ?><option value="<?= h($id) ?>"><?= h($p['brand']) ?></option><?php endforeach; ?>
+        <?php foreach ($profiles as $id => $p): ?><option value="<?= h($id) ?>"><?= h(PriceList::label($p)) ?></option><?php endforeach; ?>
       </select>
     </label>
     <div class="sell-mode">
@@ -188,7 +189,7 @@ page_header('Add/Update Bulk Products', 'prices');
       <tbody>
       <?php foreach ($profiles as $id => $p): ?>
         <tr>
-          <td><strong><?= h($p['brand']) ?></strong></td>
+          <td><strong><?= h(PriceList::label($p)) ?></strong></td>
           <td><?= h($p['map']['modelNumber'] ?? '–') ?></td>
           <td><?= h(trim((string) ($p['nameTemplate'] ?? '')) !== '' ? $p['nameTemplate'] : (is_array($p['map']['name'] ?? null) ? implode(' + ', $p['map']['name']) : ($p['map']['name'] ?? '–'))) ?></td>
           <td><?= h($p['map']['purchasePrice'] ?? '–') ?></td>
@@ -197,7 +198,7 @@ page_header('Add/Update Bulk Products', 'prices');
           <td class="actions-cell">
             <a class="icon-btn" href="pricelist_profile.php?id=<?= urlencode($id) ?>">Edit</a>
             <form method="post" style="display:inline"><?= csrf_field() ?><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= h($id) ?>">
-              <button class="icon-btn" data-confirm="Delete the <?= h($p['brand']) ?> profile?">Delete</button></form>
+              <button class="icon-btn" data-confirm="Delete the <?= h(PriceList::label($p)) ?> profile?">Delete</button></form>
           </td>
         </tr>
       <?php endforeach; ?>

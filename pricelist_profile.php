@@ -71,6 +71,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_post_csrf();
     $p['brand'] = trim((string) ($_POST['brand'] ?? ''));
     $p['detect'] = strtoupper(trim((string) ($_POST['detect'] ?? '')));
+    $p['label'] = trim((string) ($_POST['label'] ?? ''));
+    $p['modelStrip'] = trim(preg_replace('/\s+/u', ' ', (string) ($_POST['modelStrip'] ?? '')));
     $p['titleCase'] = !empty($_POST['titleCase']);
     $p['rounding'] = in_array((int) ($_POST['rounding'] ?? 10), [1, 10, 50, 100], true) ? (int) $_POST['rounding'] : 10;
     $p['markup'] = is_numeric($_POST['markup'] ?? '') ? (float) $_POST['markup'] : ($p['markup'] ?? 30);
@@ -93,7 +95,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // a pattern replaces the name pickers, so they're not required
         $errors = array_values(array_filter($errors, fn($e) => !str_contains($e, 'Product name')));
         if ($p['map']['name'] === '') $p['map']['name'] = $p['map']['modelNumber'];
-        $known = array_map(fn($h) => PdfTable::norm($h), $headers);
+        $known = array_map(fn($h) => PdfTable::norm($h), [...$headers, PriceList::MODEL_TOKEN]);
         foreach (PriceList::patternColumns($p['nameTemplate']) as $col) {
             if (!in_array(PdfTable::norm($col), $known, true)) $errors[] = "Name pattern: there is no column called “{$col}”.";
         }
@@ -114,7 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             if ($id !== '') $p['id'] = $id;
             $newId = PriceList::saveProfile($uid, $p);
-            flash('success', "Profile for {$p['brand']} saved.");
+            flash('success', 'Profile for ' . PriceList::label($p) . ' saved.');
             if ($fromUpload && $pl) {
                 $_SESSION['pl']['profile'] = $newId;
                 redirect('pricelist_preview.php');
@@ -126,11 +128,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-page_header($profile ? 'Edit ' . $profile['brand'] . ' profile' : 'New brand profile', 'prices');
+page_header($profile ? 'Edit ' . PriceList::label($profile) . ' profile' : 'New brand profile', 'prices');
 ?>
 <a class="back" href="pricelists.php">← Add/Update Bulk Products</a>
 <section class="card">
-  <h1><?= $profile ? 'Edit ' . h($profile['brand']) . ' profile' : 'Set up a brand profile' ?></h1>
+  <h1><?= $profile ? 'Edit ' . h(PriceList::label($profile)) . ' profile' : 'Set up a brand profile' ?></h1>
   <p class="muted">Match the columns of this brand’s price list to the fields in your store. You do this once per brand.<?= $pl ? ' Columns are from <strong>' . h($pl['file']) . '</strong>.' : '' ?></p>
   <?php foreach ($errors as $e): ?><div class="alert alert-error"><?= h($e) ?></div><?php endforeach; ?>
 
@@ -145,6 +147,12 @@ page_header($profile ? 'Edit ' . $profile['brand'] . ' profile' : 'New brand pro
       </label>
       <label>Word that appears in this brand’s files (for auto-detect)
         <input name="detect" value="<?= h($p['detect'] ?? '') ?>" placeholder="e.g. SUNFLAME">
+      </label>
+      <label>Profile name (optional — when one brand sends lists in different layouts)
+        <input name="label" value="<?= h($p['label'] ?? '') ?>" placeholder="e.g. IFB Microwave">
+      </label>
+      <label>Remove these words from model numbers (optional, comma-separated)
+        <input name="modelStrip" value="<?= h($p['modelStrip'] ?? '') ?>" placeholder="e.g. MICROWAVE OVEN, MICRO WAVE OVEN">
       </label>
     </div>
 
@@ -165,7 +173,7 @@ page_header($profile ? 'Edit ' . $profile['brand'] . ' profile' : 'New brand pro
           <span class="muted small">No name column? Pick several, e.g. Category + CAP/STAR + COLOR.</span>
           <label class="pattern">…or a name pattern (optional — overrides the columns above)
             <input name="nameTemplate" value="<?= h($p['nameTemplate'] ?? '') ?>" placeholder="e.g. {PRODUCT: FL=Front Load, TL=Top Load} Washing Machine {KG} Kg {MODEL}">
-            <span class="muted small">Put column names in { }. To swap codes for words: {PRODUCT: FL=Front Load, TL=Top Load}. Columns: <?= h(implode(', ', array_map(fn($x) => '{' . $x . '}', array_filter($headers, fn($x) => $x !== PriceList::GROUP_COLUMN && $x !== PriceList::SHEET_COLUMN)))) ?></span>
+            <span class="muted small">Put column names in { }. To swap codes for words: {PRODUCT: FL=Front Load, TL=Top Load}. {Model number} = the model number after removing words. Columns: <?= h(implode(', ', array_map(fn($x) => '{' . $x . '}', array_filter($headers, fn($x) => $x !== PriceList::GROUP_COLUMN && $x !== PriceList::SHEET_COLUMN)))) ?></span>
           </label>
         </div>
       <?php continue; endif; ?>
