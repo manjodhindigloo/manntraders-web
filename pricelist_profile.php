@@ -42,6 +42,17 @@ $p = $profile ?? [
         '_basic'        => $guess(['BASIC']),
     ],
 ];
+// New profile for a file that fits a ready-made profile (e.g. IFB washing machines): start from it,
+// so the name pattern, model decoding and category names are already filled in.
+$fromPreset = null;
+if (!$profile && $table) {
+    [$key] = PriceList::detectHow(PriceList::presets(), $table);
+    if ($key !== null) {
+        $p = PriceList::presets()[$key] + ['preset' => $key];
+        $p['markup'] = $pl['markup'] ?? $p['markup'];
+        $fromPreset = PriceList::label($p);
+    }
+}
 $errors = [];
 
 // Categories in this file (or saved before) for the rename table
@@ -115,7 +126,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errors) {
         try {
             if ($id !== '') $p['id'] = $id;
+            $old = ($id === '' && isset($p['preset'])) ? PriceList::replacedByPreset($p, PriceList::profiles($uid)) : [];
             $newId = PriceList::saveProfile($uid, $p);
+            foreach ($old as $oldId) PriceList::deleteProfile($uid, $oldId);
             flash('success', 'Profile for ' . PriceList::label($p) . ' saved.');
             if ($fromUpload && $pl) {
                 $_SESSION['pl']['profile'] = $newId;
@@ -135,6 +148,7 @@ page_header($profile ? 'Edit ' . PriceList::label($profile) . ' profile' : 'New 
   <h1><?= $profile ? 'Edit ' . h(PriceList::label($profile)) . ' profile' : 'Set up a brand profile' ?></h1>
   <p class="muted">Match the columns of this brand’s price list to the fields in your store. You do this once per brand.<?= $pl ? ' Columns are from <strong>' . h($pl['file']) . '</strong>.' : '' ?></p>
   <?php foreach ($errors as $e): ?><div class="alert alert-error"><?= h($e) ?></div><?php endforeach; ?>
+  <?php if ($fromPreset): ?><div class="alert alert-success">This file matches the ready-made <strong><?= h($fromPreset) ?></strong> profile, so everything below is already filled in (name pattern, category names, markup). Check it and click Save.</div><?php endif; ?>
 
   <form method="post">
     <?= csrf_field() ?>
