@@ -431,6 +431,85 @@ class Store
         $this->fb->commit([['delete' => $this->fb->docName($this->docPath($type, $id))]], $this->tok());
     }
 
+    /**
+     * One-off clean-up (temporary button on Brands & categories): every spelling in CATEGORY_ALIASES
+     * becomes its one name, e.g. "Build In Hob" / "Built-in Hob" → "Built In Hob".
+     *  - products: category rewritten (only that field + UpdatedAt), read fresh from Firebase
+     *  - this store's own categories: renamed, or deleted when the right name already exists
+     *  - a default category with another spelling: switched off for this store, and the right
+     *    name added as a store category, so the app's lists show it too
+     * Returns counts.
+     */
+    public function fixCategorySpellings(): array
+    {
+        $res = ['products' => 0, 'renamed' => 0, 'deleted' => 0, 'defaultsOff' => 0, 'added' => 0, 'enabled' => 0];
+
+        // 1. products
+        $writes = [];
+        foreach ($this->products(true) as $p) {
+            $raw = (string) $p['category'];
+            $canon = self::canonCategory($raw);
+            if ($canon === $raw || $raw === '') continue;
+            $writes[] = [
+                'update' => ['name' => $this->fb->docName($this->docPath('products', (string) $p['id'])), 'fields' => FirebaseClient::encodeFields(['category' => $canon])],
+                'updateMask' => ['fieldPaths' => ['category']],
+                'updateTransforms' => [['fieldPath' => 'UpdatedAt', 'setToServerValue' => 'REQUEST_TIME']],
+                'currentDocument' => ['exists' => true],
+            ];
+        }
+        foreach (array_chunk($writes, 200) as $chunk) {
+            $this->fb->commit($chunk, $this->tok());
+            $res['products'] += count($chunk);
+        }
+
+        // 2. + 3. categories
+        $cat = $this->catalog('categories');
+        $targets = array_values(array_unique(self::CATEGORY_ALIASES));
+        $disabled = array_map(fn($d) => mb_strtolower($d['name']), array_filter($cat['defaults'], fn($d) => !$d['enabled']));
+        $prefsChanged = false;
+        foreach ($targets as $name) {
+            $exactDefault = null; $exactCustom = null;
+            foreach ($cat['defaults'] as $d) if ($d['name'] === $name) $exactDefault = $d;
+            foreach ($cat['custom'] as $c) if ($c['name'] === $name) $exactCustom = $c;
+            // store's own categories with another spelling
+            foreach ($cat['custom'] as $c) {
+                if ($c['name'] === $name || self::canonCategory($c['name']) !== $name) continue;
+                if ($exactCustom) {
+                    $this->deleteCustom('categories', $c['id']);
+                    $res['deleted']++;
+                } else {
+                    $this->updateCustom('categories', $c['id'], ['name' => $name, 'isEnabled' => true]);
+                    $exactCustom = ['id' => $c['id'], 'name' => $name, 'enabled' => true];
+                    $res['renamed']++;
+                }
+            }
+            // default categories with another spelling
+            $hadWrongDefault = false;
+            foreach ($cat['defaults'] as $d) {
+                if ($d['name'] === $name || self::canonCategory($d['name']) !== $name) continue;
+                if ($d['enabled']) {
+                    $hadWrongDefault = true;
+                    $disabled[] = mb_strtolower($d['name']);
+                    $prefsChanged = true;
+                    $res['defaultsOff']++;
+                }
+            }
+            $shown = ($exactDefault && $exactDefault['enabled']) || ($exactCustom && $exactCustom['enabled']);
+            if ($hadWrongDefault && !$shown) {
+                if ($exactCustom) {
+                    $this->updateCustom('categories', $exactCustom['id'], ['isEnabled' => true]);
+                    $res['enabled']++;
+                } else {
+                    $this->addCustom('categories', $name);
+                    $res['added']++;
+                }
+            }
+        }
+        if ($prefsChanged) $this->writePrefs('categories', array_values(array_unique($disabled)));
+        $this->clearCache();
+        return $res;
+    }
+
     // ============================================================ Helpers
 
     /** 20-char id like Firestore's auto ids (.doc()). */

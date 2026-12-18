@@ -51,6 +51,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 break;
 
+            case 'fix_spellings':   // temporary one-off clean-up
+                $r = store()->fixCategorySpellings();
+                $parts = [];
+                $parts[] = $r['products'] . ' product' . ($r['products'] === 1 ? '' : 's') . ' changed to Built In Hob';
+                if ($r['renamed']) $parts[] = $r['renamed'] . ' store categor' . ($r['renamed'] === 1 ? 'y' : 'ies') . ' renamed';
+                if ($r['deleted']) $parts[] = $r['deleted'] . ' duplicate categor' . ($r['deleted'] === 1 ? 'y' : 'ies') . ' removed';
+                if ($r['defaultsOff']) $parts[] = 'default “Build In Hob” switched off for your store';
+                if ($r['added'] || $r['enabled']) $parts[] = '“Built In Hob” added to your categories';
+                flash('success', 'Done: ' . implode(', ', $parts) . '.');
+                break;
+
             case 'delete':
                 store()->deleteCustom($type, (string) $_POST['id']);
                 flash('success', ucfirst($label) . ' deleted.');
@@ -81,6 +92,14 @@ page_header('Brands & categories', 'catalog');
       <a href="catalog.php?type=categories" class="<?= $type === 'categories' ? 'active' : '' ?>">Categories</a>
     </div>
   </div>
+
+  <?php if ($type === 'categories'): ?>
+    <div class="alert alert-info fix-box">
+      <div><strong>Temporary clean-up:</strong> change every product and category spelled “Build In Hob”, “Build-in Hob”, “Built-in Hob” or “Built-In Hob” to <strong>Built In Hob</strong> — in Firebase, so the app shows it too.</div>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="type" value="categories"><input type="hidden" name="action" value="fix_spellings">
+        <button class="btn btn-primary btn-sm" data-confirm="Change all Build In Hob / Built-in Hob products and categories of your store to “Built In Hob”?">Fix Built In Hob spellings</button></form>
+    </div>
+  <?php endif; ?>
 
   <?php if ($cat['warnings']): ?>
     <div class="alert alert-warn">Firebase did not allow reading the <?= h(implode(', ', $cat['warnings'])) ?> for <?= $type ?>, so the app’s built-in list is shown. Changes may also be blocked — ask whoever manages your Firebase security rules to allow store admins to use <code>stores/{store}/<?= $type ?></code> and <code>catalogPreferences</code>.</div>
