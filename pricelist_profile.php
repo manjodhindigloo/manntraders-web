@@ -126,6 +126,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $to = trim(preg_replace('/\s+/', ' ', (string) ($_POST['rule_to'][$i] ?? '')));
         if ($w !== '' && $to !== '') $p['categoryRules'][] = ['contains' => mb_substr($w, 0, 60), 'to' => mb_substr($to, 0, 60)];
     }
+    $p['nameCategoryRules'] = [];
+    foreach ((array) ($_POST['nrule_contains'] ?? []) as $i => $w) {
+        $w = trim(preg_replace('/\s+/', ' ', (string) $w));
+        $to = trim(preg_replace('/\s+/', ' ', (string) ($_POST['nrule_to'][$i] ?? '')));
+        if ($w !== '' && $to !== '') $p['nameCategoryRules'][] = ['contains' => mb_substr($w, 0, 60), 'to' => mb_substr($to, 0, 60)];
+    }
+    $p['nameCategoryDefault'] = mb_substr(trim((string) ($_POST['nameCategoryDefault'] ?? '')), 0, 60);
     foreach ($catRows as $k => &$cr) $cr['to'] = $p['categoryMap'][$k]['to'] ?? '';
     unset($cr);
 
@@ -239,9 +246,29 @@ page_header($profile ? 'Edit ' . PriceList::label($profile) . ' profile' : 'New 
         </tbody>
       </table></div>
     <?php endif; ?>
+    <?php $nrules = array_values($p['nameCategoryRules'] ?? []);
+          $usesByName = false; foreach (($p['categoryMap'] ?? []) as $e) if (PdfTable::norm((string) ($e['to'] ?? '')) === PdfTable::norm(PriceList::BY_NAME)) $usesByName = true;
+          if ($usesByName || $nrules): ?>
+      <h2 class="mt">Category from the product name</h2>
+      <p class="muted small">For groups whose category is set to <code><?= h(PriceList::BY_NAME) ?></code> (groups with mixed products, e.g. Glen’s “SA Online”): if the <strong>product name</strong> contains the word, it goes in that category. First match wins.</p>
+      <div class="tbl-wrap"><table class="tbl catmap">
+        <thead><tr><th>If the product name contains</th><th>Category</th></tr></thead>
+        <tbody>
+        <?php for ($ri = 0; $ri < count($nrules) + 3; $ri++): ?>
+          <tr>
+            <td><input name="nrule_contains[<?= $ri ?>]" value="<?= h($nrules[$ri]['contains'] ?? '') ?>"></td>
+            <td><input name="nrule_to[<?= $ri ?>]" value="<?= h($nrules[$ri]['to'] ?? '') ?>" list="store-cats"></td>
+          </tr>
+        <?php endfor; ?>
+        </tbody>
+      </table></div>
+      <label class="mt">Anything else goes in
+        <input name="nameCategoryDefault" value="<?= h($p['nameCategoryDefault'] ?? 'Other') ?>" list="store-cats" style="max-width:280px">
+      </label>
+    <?php endif; ?>
     <?php if ($catRows): ?>
       <h2 class="mt">Category names</h2>
-      <p class="muted small">How each of this brand’s categories should be named in your store. Leave blank to keep the brand’s name<?= !empty($p['titleCase']) ? ' in normal case' : '' ?>. Applies to <strong>new</strong> products (and to existing ones when you tick “Also set these categories…” on the check page). Grey text = what it becomes now.</p>
+      <p class="muted small">How each of this brand’s categories should be named in your store. Leave blank to keep the brand’s name<?= !empty($p['titleCase']) ? ' in normal case' : '' ?>. Applies to <strong>new</strong> products (and to existing ones when you tick “Also set these categories…” on the check page). Grey text = what it becomes now. Type <code><?= h(PriceList::BY_NAME) ?></code> to decide from each product’s name.</p>
       <div class="tbl-wrap tall"><table class="tbl catmap">
         <thead><tr><th>In the price list</th><th class="num">Products</th><th>Save in your store as</th></tr></thead>
         <tbody>

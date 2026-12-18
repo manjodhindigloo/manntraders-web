@@ -96,18 +96,26 @@ A ready-made **Glen** profile is also available. Glen's lists have no code colum
 
 If Glen renames a product in a later list, it shows up as a new product.
 
-Glen's list has about 50 detailed headings, so the Glen profile **groups them by word** (edit these under *Group categories by word* in the profile):
+Glen's list has about 50 group headings. The Glen profile maps each one to a category, following *Category Mapping – Punjab Dealer List (Sept 2026)*:
 
-| If the heading contains | Saved as |
+| Glen groups | Category |
 |---|---|
-| Induction | Induction |
-| Built-in-Oven | Oven |
-| Hob | Gas Stove |
-| Cook Top | Gas Stove |
-| Chimney | Kitchen Chimney |
-| Hood | Kitchen Chimney |
+| Hobs…, Hob Tops…, Built-in-Hobs Induction, Hobtops & Built-in-Hobs | Built-in Hob |
+| Cook Tops…, Free Standing Hob | Gas Stove |
+| Hob Top Induction, Induction Cooker | Induction Cooktop |
+| Built-in-Ovens | Microwave Oven |
+| Cooking Ranges - Indian | Cooking Range |
+| Chimneys…, Hoods… | Kitchen Chimney |
+| Toasters / Steam Cooker / Food Preperation | Sandwich Maker / Electric Pressure Cooker / Food Processor |
+| Oven Toaster Griller / Tandoor / Kettles / Coffee Machines | OTG (Oven Toaster Griller) / Electric Tandoor / Electric Kettle / Coffee Maker |
+| Air Fryer / Air Purifier | Air Fryer / Air Purifier |
+| Online Rates only for Trade, SA Online | **(by product name)** — see below |
 
-Rules are checked from the top and the first match wins. A name typed for one heading in the *Category names* table comes first. Existing Glen profiles get these rules once, automatically (and profiles still using the first version of the rules are upgraded). So "Built-in-Hobs Induction" and "Hob Top Induction" → Induction, "Built-in-Ovens" → Oven, "Hobs with Double Ring Forged Brass Burners" → Gas Stove.
+These are in the profile's *Category names* table, where you can change any of them. A name you typed there yourself is never overwritten.
+
+**(by product name):** the two groups with mixed products get each product's category from its name, using the profile's *Category from the product name* rules (first match wins). For example Hood → Kitchen Chimney, Kettle → Electric Kettle, Fryer → Air Fryer, Mixer, Grinder, Chopper, Blender or Juicer → Food Processor, Hot Plate or Infrared → Electric Cooktop, Dosa Maker → Roti Maker. Anything else goes to **Other**: warmer plates, soup maker, bread maker, multi cook.
+
+The *Group categories by word* rules only catch headings Glen adds in later lists (e.g. a new "Hob…" heading → Built-in Hob).
 
 **Category tick boxes (every brand):** the check page lists the list's categories, after renaming, with product counts. Untick one you don't sell (e.g. "Cooking Ranges - Indian") and its products are skipped. They're not added or changed, and products you already have stay as they are. Your choice is remembered for the next upload of that brand. Tick **Also set these categories on products already in your store** to fix categories saved by earlier uploads. Those products are then listed as changes (old → new category) and only their category is written. Prices are written only if they changed too.
 

@@ -37,6 +37,17 @@ class PriceList
      * "Cook Tops - Glass Top" … → Gas Stove; chimneys and hoods → Kitchen Chimney.
      */
     public const GLEN_CATEGORY_RULES = [
+        ['contains' => 'Chimney', 'to' => 'Kitchen Chimney'],
+        ['contains' => 'Hood', 'to' => 'Kitchen Chimney'],
+        ['contains' => 'Cook Top', 'to' => 'Gas Stove'],
+        ['contains' => 'Induction', 'to' => 'Induction Cooktop'],
+        ['contains' => 'Hob', 'to' => 'Built-in Hob'],
+        ['contains' => 'Oven Toaster', 'to' => 'OTG (Oven Toaster Griller)'],
+        ['contains' => 'Oven', 'to' => 'Microwave Oven'],
+    ];
+
+    /** Second version of the ready-made Glen rules (replaced the same way). */
+    private const GLEN_CATEGORY_RULES_V2 = [
         ['contains' => 'Induction',     'to' => 'Induction'],
         ['contains' => 'Built-in-Oven', 'to' => 'Oven'],
         ['contains' => 'Hob',           'to' => 'Gas Stove'],
@@ -44,6 +55,111 @@ class PriceList
         ['contains' => 'Chimney',       'to' => 'Kitchen Chimney'],
         ['contains' => 'Hood',          'to' => 'Kitchen Chimney'],
     ];
+
+    /** Category value meaning "decide from each product's name" (groups with mixed products). */
+    public const BY_NAME = '(by product name)';
+
+    /**
+     * Glen group heading → category, from "Category Mapping – Punjab Dealer List (Sept 2026)".
+     * These exact names come before the "contains" rules (which only catch headings Glen adds later).
+     */
+    public const GLEN_GROUPS = [
+        ['Cooking Ranges - Indian', 'Cooking Range'],
+        ['Built-in-Ovens', 'Microwave Oven'],
+        ['Built-in-Hobs Induction', 'Built-in Hob'],
+        ['Hob Top Induction', 'Induction Cooktop'],
+        ['Hobs with Double Ring Italian Burners', 'Built-in Hob'],
+        ['Hobs in Stainless Steel', 'Built-in Hob'],
+        ['Hobs with Double Ring Forged Brass Burners', 'Built-in Hob'],
+        ['Hob Tops with DB Burners', 'Built-in Hob'],
+        ['Free Standing Hob', 'Gas Stove'],
+        ['Hobs with FFD', 'Built-in Hob'],
+        ['Hobs with Total Brass Burners', 'Built-in Hob'],
+        ['Hobs with Total Brass Burners FFD', 'Built-in Hob'],
+        ['Hobs with Total Brass Burners Brushed Glass Metal Ring Around', 'Built-in Hob'],
+        ['Hobs with Total Brass Burners Brushed Glass Metal Ring Around FFD', 'Built-in Hob'],
+        ['Hobs in SS with DF Burners', 'Built-in Hob'],
+        ['Hob Tops with DF Burners', 'Built-in Hob'],
+        ['Hob Tops with DF Total Brass Burners with Glossy Glass', 'Built-in Hob'],
+        ['Hob Tops with DF Total Brass Burners with Matt Glass', 'Built-in Hob'],
+        ['Hobs with Total Brass Burners Brushed Glass', 'Built-in Hob'],
+        ['Easy Clean Chimneys', 'Kitchen Chimney'],
+        ['Island Hoods', 'Kitchen Chimney'],
+        ['Auto Clean Chimneys', 'Kitchen Chimney'],
+        ['Under Cabinet Auto Clean Chimneys', 'Kitchen Chimney'],
+        ['Auto Clean Chimneys with BLDC Motor', 'Kitchen Chimney'],
+        ['Portable Chimney', 'Kitchen Chimney'],
+        ['Cook Tops', 'Gas Stove'],
+        ['Cook Tops - Glass Top', 'Gas Stove'],
+        ['Cook Tops - Glass Crown Pan Supports 5 year Glass Warranty', 'Gas Stove'],
+        ['Cook Tops - Glass Square', 'Gas Stove'],
+        ['Cook Tops - Ultra Slim', 'Gas Stove'],
+        ['Cook Tops - Matte Glass', 'Gas Stove'],
+        ['Cook Tops Stainless Steel', 'Gas Stove'],
+        ['Cook Tops - Glass Top Junior', 'Gas Stove'],
+        ['Cook Tops - Top Knob Glass', 'Gas Stove'],
+        ['Hobtops & Built-in-Hobs', 'Built-in Hob'],
+        ['Cook Tops - ONLINE for Trade', 'Gas Stove'],
+        ['Cooker Hoods', 'Kitchen Chimney'],
+        ['Chimney Hoods', 'Kitchen Chimney'],
+        ['Online Rates only for Trade', '(by product name)'],
+        ['Toasters', 'Sandwich Maker'],
+        ['Air Fryer', 'Air Fryer'],
+        ['Steam Cooker', 'Electric Pressure Cooker'],
+        ['Induction Cooker', 'Induction Cooktop'],
+        ['Food Preperation', 'Food Processor'],
+        ['Oven Toaster Griller', 'OTG (Oven Toaster Griller)'],
+        ['Tandoor', 'Electric Tandoor'],
+        ['Kettles', 'Electric Kettle'],
+        ['Coffee Machines', 'Coffee Maker'],
+        ['Air Purifier', 'Air Purifier'],
+        ['SA Online', '(by product name)'],
+    ];
+
+    /** For groups set to (by product name): checked against the product name, first match wins. */
+    public const GLEN_NAME_RULES = [
+        ['contains' => 'Hood', 'to' => 'Kitchen Chimney'],
+        ['contains' => 'Chimney', 'to' => 'Kitchen Chimney'],
+        ['contains' => 'Kettle', 'to' => 'Electric Kettle'],
+        ['contains' => 'Oven Toaster', 'to' => 'OTG (Oven Toaster Griller)'],
+        ['contains' => 'Coffee', 'to' => 'Coffee Maker'],
+        ['contains' => 'Air Purifier', 'to' => 'Air Purifier'],
+        ['contains' => 'Fryer', 'to' => 'Air Fryer'],
+        ['contains' => 'Atta Kneader', 'to' => 'Atta Kneader'],
+        ['contains' => 'Egg Boiler', 'to' => 'Egg Boiler'],
+        ['contains' => 'Sandwich Maker', 'to' => 'Sandwich Maker'],
+        ['contains' => 'Waffle Maker', 'to' => 'Sandwich Maker'],
+        ['contains' => 'Induction', 'to' => 'Induction Cooktop'],
+        ['contains' => 'Hot Plate', 'to' => 'Electric Cooktop'],
+        ['contains' => 'Infrared', 'to' => 'Electric Cooktop'],
+        ['contains' => 'Dosa Maker', 'to' => 'Roti Maker'],
+        ['contains' => 'Mixer', 'to' => 'Food Processor'],
+        ['contains' => 'Grinder', 'to' => 'Food Processor'],
+        ['contains' => 'Chopper', 'to' => 'Food Processor'],
+        ['contains' => 'Blender', 'to' => 'Food Processor'],
+        ['contains' => 'Juicer', 'to' => 'Food Processor'],
+    ];
+
+    /** Glen's exact group map in profile form: NORMKEY => ['from' => heading, 'to' => category]. */
+    public static function glenCategoryMap(): array
+    {
+        $m = [];
+        foreach (self::GLEN_GROUPS as [$from, $to]) $m[PdfTable::norm($from)] = ['from' => $from, 'to' => $to];
+        return $m;
+    }
+
+    /** Category for a "(by product name)" row: name rules, else the profile's default (Other). */
+    public static function categoryFromName(array $profile, string $name): string
+    {
+        $k = PdfTable::norm($name);
+        foreach (($profile['nameCategoryRules'] ?? []) as $rule) {
+            $w = PdfTable::norm((string) ($rule['contains'] ?? ''));
+            $to = trim((string) ($rule['to'] ?? ''));
+            if ($w !== '' && $to !== '' && str_contains($k, $w)) return $to;
+        }
+        $d = trim((string) ($profile['nameCategoryDefault'] ?? ''));
+        return $d !== '' ? $d : 'Other';
+    }
 
     /** The first ready-made Glen rules; profiles still using them exactly are upgraded. */
     private const GLEN_CATEGORY_RULES_V1 = [
@@ -214,6 +330,10 @@ class PriceList
             'sellingMode' => 'markup',
             'headers'     => ['Product', 'MRP', 'Customer Offer', 'Column 4', 'Customer Pays', 'Dealer Margin', 'Column 7', 'Dealer Cost', self::GROUP_COLUMN, self::SHEET_COLUMN],
             'categoryRules' => self::GLEN_CATEGORY_RULES,
+            'categoryMap'   => self::glenCategoryMap(),
+            'nameCategoryRules'   => self::GLEN_NAME_RULES,
+            'nameCategoryDefault' => 'Other',
+            'glenMapVersion'      => 1,
         ];
     }
 
@@ -455,7 +575,25 @@ class PriceList
                 && PdfTable::norm((string) ($p['map']['modelNumber'] ?? '')) === 'PRODUCT') {
                 $p['categoryRules'] = self::GLEN_CATEGORY_RULES;
             }
-            if (($p['categoryRules'] ?? null) === self::GLEN_CATEGORY_RULES_V1) $p['categoryRules'] = self::GLEN_CATEGORY_RULES;
+            if (in_array($p['categoryRules'] ?? null, [self::GLEN_CATEGORY_RULES_V1, self::GLEN_CATEGORY_RULES_V2], true)) $p['categoryRules'] = self::GLEN_CATEGORY_RULES;
+            // Glen group map from the category guide: added once; names you typed yourself are kept
+            if (strcasecmp((string) $p['brand'], 'Glen') === 0 && PdfTable::norm((string) ($p['map']['modelNumber'] ?? '')) === 'PRODUCT'
+                && (int) ($p['glenMapVersion'] ?? 0) < 1) {
+                $cm = is_array($p['categoryMap'] ?? null) ? $p['categoryMap'] : [];
+                foreach (self::glenCategoryMap() as $k => $e) {
+                    if (trim((string) ($cm[$k]['to'] ?? '')) === '') $cm[$k] = $e;
+                }
+                $p['categoryMap'] = $cm;
+                // unticked headings keep being skipped under their new name, when that name comes from this heading alone
+                $uses = array_count_values(array_column(self::GLEN_GROUPS, 1));
+                $p['skipCategories'] = array_values(array_unique(array_map(function ($c) use ($cm, $uses) {
+                    $to = (string) ($cm[PdfTable::norm((string) $c)]['to'] ?? '');
+                    return ($to !== '' && ($uses[$to] ?? 0) === 1 && $to !== self::BY_NAME) ? $to : $c;
+                }, (array) ($p['skipCategories'] ?? []))));
+                $p['nameCategoryRules'] = $p['nameCategoryRules'] ?? self::GLEN_NAME_RULES;
+                $p['nameCategoryDefault'] = $p['nameCategoryDefault'] ?? 'Other';
+                $p['glenMapVersion'] = 1;
+            }
             if (($p['nameTemplate'] ?? '') === self::ifbPreset()['nameTemplate'] && trim((string) ($p['label'] ?? '')) === '') {
                 $p['label'] = self::ifbPreset()['label'];
             }
@@ -840,6 +978,9 @@ class PriceList
             }
 
             $category = self::category($profile, $get($r, 'category'), $catSpelling);
+            if (PdfTable::norm($category) === PdfTable::norm(self::BY_NAME)) {
+                $category = self::categoryFromName($profile, $name !== '' ? $name : $model);
+            }
             $catKey = $category !== '' ? $category : self::NO_CATEGORY;
             $res['categories'][$catKey] = ($res['categories'][$catKey] ?? 0) + 1;
             if (isset($skipCats[PdfTable::norm($catKey)])) {
