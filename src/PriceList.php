@@ -184,7 +184,7 @@ class PriceList
     /** Ready-made profiles offered on the Add/Update Bulk Products page. */
     public static function presets(): array
     {
-        return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset(), 'whirlpool' => self::whirlpoolPreset(), 'voltasbeko' => self::voltasBekoPreset(), 'ifb' => self::ifbPreset(), 'ifbmicrowave' => self::ifbMicrowavePreset()];
+        return ['sunflame' => self::sunflamePreset(), 'glen' => self::glenPreset(), 'whirlpool' => self::whirlpoolPreset(), 'voltasbeko' => self::voltasBekoPreset(), 'ifb' => self::ifbPreset(), 'ifbmicrowave' => self::ifbMicrowavePreset(), 'sunflameexcel' => self::sunflameExcelPreset()];
     }
 
     /**
@@ -354,6 +354,52 @@ class PriceList
             'rounding'  => 10,
             'markup'    => 30,
             'headers'   => ['S.NO', 'CATEGORY', 'SUB CATEGORY', 'SERIES', 'SAP CODE', 'MATERIAL DESCRIPTION', 'MRP', 'RETAILER BASIC', 'RETAILER PRICE WITH GST'],
+            'label'     => 'Sunflame PDF',
+            'categoryMap'    => self::sunflameCategoryMap(),
+            'sunflameMapVersion' => 1,
+        ];
+    }
+
+    /** Sunflame categories → store categories (same for the PDF's SUB CATEGORY and the Excel list's category). */
+    public const SUNFLAME_CATEGORIES = [
+        ['Cooker Hoods', 'Kitchen Chimney'], ['Cooker Hood', 'Kitchen Chimney'],
+        ['Glass Cooktops', 'Gas Stove'],     ['Glass Cooktop', 'Gas Stove'],
+        ['Built-in Hobs', 'Built-in Hob'],   ['Built In Hob', 'Built-in Hob'],
+        ['Hobtops', 'Gas Stove'],            ['Hobtop', 'Gas Stove'],
+    ];
+
+    public static function sunflameCategoryMap(): array
+    {
+        $m = [];
+        foreach (self::SUNFLAME_CATEGORIES as [$from, $to]) $m[PdfTable::norm($from)] = ['from' => $from, 'to' => $to];
+        return $m;
+    }
+
+    /**
+     * Sunflame product list in the app's own columns (e.g. Sunflame_Price_List_Pages_1_to_14.xlsx):
+     * modelNumber | name | brand | category | description | purchasePrice | sellingPrice | remarks.
+     */
+    public static function sunflameExcelPreset(): array
+    {
+        return [
+            'brand'    => 'Sunflame',
+            'label'    => 'Sunflame Excel',
+            'detect'   => 'SUNFLAME',
+            'map'      => [
+                'modelNumber'   => 'modelNumber',
+                'name'          => 'name',
+                'purchasePrice' => 'purchasePrice',
+                'sellingPrice'  => 'sellingPrice',
+                'category'      => 'category',
+                'description'   => 'description',
+            ],
+            'titleCase'   => false,
+            'rounding'    => 10,
+            'markup'      => 30,
+            'sellingMode' => 'markup',
+            'headers'     => ['modelNumber', 'name', 'brand', 'category', 'description', 'purchasePrice', 'sellingPrice', 'remarks'],
+            'categoryMap' => self::sunflameCategoryMap(),
+            'sunflameMapVersion' => 1,
         ];
     }
 
@@ -593,6 +639,16 @@ class PriceList
                 $p['nameCategoryRules'] = $p['nameCategoryRules'] ?? self::GLEN_NAME_RULES;
                 $p['nameCategoryDefault'] = $p['nameCategoryDefault'] ?? 'Other';
                 $p['glenMapVersion'] = 1;
+            }
+            // Sunflame category renames: added once; names you typed yourself are kept
+            if (strcasecmp((string) $p['brand'], 'Sunflame') === 0 && (int) ($p['sunflameMapVersion'] ?? 0) < 1) {
+                $cm = is_array($p['categoryMap'] ?? null) ? $p['categoryMap'] : [];
+                foreach (self::sunflameCategoryMap() as $k => $e) {
+                    if (trim((string) ($cm[$k]['to'] ?? '')) === '') $cm[$k] = $e;
+                }
+                $p['categoryMap'] = $cm;
+                $p['sunflameMapVersion'] = 1;
+                if (trim((string) ($p['label'] ?? '')) === '' && PdfTable::norm((string) ($p['map']['modelNumber'] ?? '')) === 'SAPCODE') $p['label'] = 'Sunflame PDF';
             }
             if (($p['nameTemplate'] ?? '') === self::ifbPreset()['nameTemplate'] && trim((string) ($p['label'] ?? '')) === '') {
                 $p['label'] = self::ifbPreset()['label'];

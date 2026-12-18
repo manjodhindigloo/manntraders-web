@@ -83,6 +83,10 @@ Each store admin keeps their own **brand profiles**. A profile says which column
 | category | SUB CATEGORY (written in normal case, e.g. "Built In Hob") |
 | *check only* | RETAILER BASIC (with-GST ÷ basic must look like a GST rate, otherwise the row is skipped as possibly misread) |
 
+**Sunflame categories** (both Sunflame profiles): Cooker Hoods → Kitchen Chimney, Glass Cooktops → Gas Stove, Built-in Hobs → Built-in Hob, Hobtops → Gas Stove. Existing Sunflame profiles get these once; names you typed yourself are kept.
+
+A ready-made **Sunflame Excel** profile reads Sunflame lists in the app's own columns (e.g. *Sunflame_Price_List_Pages_1_to_14.xlsx*: modelNumber | name | brand | category | description | purchasePrice | sellingPrice | remarks). Model number, name, purchase price, category and description are used as they are. The list's sellingPrice can be used with "Use the list's selling price", and remarks are ignored. Its model numbers (e.g. `ULTIMA 90 BLDC`) are different from the PDF's SAP codes, so a product that's in both lists is saved twice.
+
 A ready-made **Glen** profile is also available. Glen's lists have no code column, so:
 
 | Our field | Glen column |
