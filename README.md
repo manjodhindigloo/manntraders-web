@@ -96,6 +96,20 @@ A ready-made **Glen** profile is also available. Glen's lists have no code colum
 
 If Glen renames a product in a later list, it shows up as a new product.
 
+Glen's list has about 50 detailed headings, so the Glen profile **groups them by word** (edit these under *Group categories by word* in the profile):
+
+| If the heading contains | Saved as |
+|---|---|
+| Induction | Induction Cooker |
+| Hob | Gas Stove |
+| Cook Top | Gas Stove |
+| Chimney | Kitchen Chimney |
+| Hood | Kitchen Chimney |
+
+Rules are checked from the top and the first match wins. A name typed for one heading in the *Category names* table comes first. Existing Glen profiles get these rules once, automatically.
+
+**Category tick boxes (every brand):** the check page lists the list's categories, after renaming, with product counts. Untick one you don't sell (e.g. "Cooking Ranges - Indian") and its products are skipped. They're not added or changed, and products you already have stay as they are. Your choice is remembered for the next upload of that brand. Tick **Also set these categories on products already in your store** to fix categories saved by earlier uploads. Those products are then listed as changes (old → new category) and only their category is written. Prices are written only if they changed too.
+
 A ready-made **Whirlpool** profile is available too, for lists like *Whirlpool_Price_List_26_Oct_2026.xlsx*:
 
 | Our field | Whirlpool column |

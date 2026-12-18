@@ -246,3 +246,5 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .modal-notice .modal-msg.small { font-size: 13px; margin-top: -8px; }
 .notice-icon { width: 44px; height: 44px; border-radius: 50%; background: var(--warn-bg); color: var(--warn); font-weight: 800; font-size: 22px; display: grid; place-items: center; margin: 0 auto 10px; }
 .name-parts .pattern { margin: 6px 0 0; font-weight: 600; } .name-parts .pattern input { margin-top: 4px; }
+.cat-pick .cat-grid { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 6px; max-height: 260px; overflow-y: auto; width: 100%; }
+.cat-pick .fixcats { width: 100%; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line, #e5e7eb); }

@@ -34,6 +34,20 @@ if (isset($_GET['sheets_form'])) {
 $skipSheets = $pl['skipSheets'] ?? ($profile['skipSheets'] ?? []);
 $_SESSION['pl']['skipSheets'] = $skipSheets;
 
+// Categories: which to include (remembered in the profile) and whether to fix existing products' categories
+if (isset($_GET['cats_form'])) {
+    $all = array_map('strval', (array) ($_GET['allcats'] ?? []));
+    $keep = array_map('strval', (array) ($_GET['cats'] ?? []));
+    $_SESSION['pl']['skipCategories'] = $pl['skipCategories'] = array_values(array_diff($all, $keep));
+    $_SESSION['pl']['fixCategories'] = $pl['fixCategories'] = !empty($_GET['fixcats']);
+}
+$skipCats = $pl['skipCategories'] ?? ($profile['skipCategories'] ?? []);
+$fixCats = (bool) ($pl['fixCategories'] ?? ($profile['fixCategories'] ?? false));
+$_SESSION['pl']['skipCategories'] = $skipCats;
+$_SESSION['pl']['fixCategories'] = $fixCats;
+$profile['skipCategories'] = $skipCats;
+$profile['fixCategories'] = $fixCats;
+
 try {
     $products = store()->products(true);
 } catch (Throwable $e) {
@@ -42,7 +56,13 @@ try {
 }
 $plan = PriceList::plan($profile, PriceList::withoutSheets($pl['table'], $skipSheets), (float) $pl['markup'], $products, (string) ($pl['mode'] ?? 'markup'));
 $mode = $plan['mode'] ?? 'markup';
-$_SESSION['pl']['plan'] = ['new' => $plan['new'], 'changed' => $plan['changed'], 'markup' => $pl['markup'], 'mode' => $mode, 'skipSheets' => $skipSheets];
+$_SESSION['pl']['plan'] = ['new' => $plan['new'], 'changed' => $plan['changed'], 'markup' => $pl['markup'], 'mode' => $mode, 'skipSheets' => $skipSheets,
+    'skipCategories' => $skipCats, 'fixCategories' => $fixCats];
+// tick list: categories in the ticked sheets, plus unticked ones (so they can be ticked again)
+$catList = $plan['categories'] ?? [];
+foreach ($skipCats as $sc) if (!isset($catList[$sc])) $catList[$sc] = 0;
+ksort($catList, SORT_NATURAL | SORT_FLAG_CASE);
+$catChanges = count(array_filter($plan['changed'], fn($c) => !empty($c['catChange'])));
 
 $m = fn($v) => Store::money((string) $v);
 $pct = function ($old, $new) {
@@ -61,7 +81,7 @@ page_header('Check price list', 'prices');
     <div>
       <span class="tag"><?= h(PriceList::label($profile)) ?></span>
       <h1 class="mt-s">Check before updating</h1>
-      <p class="muted"><strong><?= h($pl['file']) ?></strong><?= $pl['date'] ? ' · effective ' . h($pl['date']) : '' ?> · <?= count($pl['table']['rows']) ?> rows read<?= count($pl['table']['rows']) !== (int) $plan['rows'] ? ' · ' . (int) $plan['rows'] . ' in the ticked sheets' : '' ?></p>
+      <p class="muted"><strong><?= h($pl['file']) ?></strong><?= $pl['date'] ? ' · effective ' . h($pl['date']) : '' ?> · <?= count($pl['table']['rows']) ?> rows read<?= count($pl['table']['rows']) !== (int) $plan['rows'] ? ' · ' . (int) $plan['rows'] . ' in the ticked sheets' : '' ?><?= !empty($plan['catSkipped']) ? ' · ' . (int) $plan['catSkipped'] . ' skipped by category' : '' ?></p>
     </div>
     <form method="get" class="markup-form">
       <?php if ($hasSellCol): ?>
@@ -100,6 +120,22 @@ page_header('Check price list', 'prices');
     <noscript><button class="btn btn-ghost btn-sm">Update</button></noscript>
   </form>
   <?php endif; ?>
+  <?php if ($catList && !$plan['missingColumns']): ?>
+  <form method="get" class="sheet-pick cat-pick">
+    <input type="hidden" name="cats_form" value="1">
+    <span class="lbl">Categories <span class="muted small">— untick the ones you don’t sell; their products are skipped</span></span>
+    <div class="cat-grid">
+    <?php foreach ($catList as $cn => $cnt): $cn = (string) $cn; ?>
+      <input type="hidden" name="allcats[]" value="<?= h($cn) ?>">
+      <label class="check"><input type="checkbox" name="cats[]" value="<?= h($cn) ?>" <?= in_array($cn, $skipCats, true) ? '' : 'checked' ?> onchange="this.form.submit()">
+        <?= h($cn) ?> <span class="muted">(<?= (int) $cnt ?>)</span></label>
+    <?php endforeach; ?>
+    </div>
+    <label class="check fixcats"><input type="checkbox" name="fixcats" value="1" <?= $fixCats ? 'checked' : '' ?> onchange="this.form.submit()">
+      Also set these categories on products already in your store <span class="muted small">(otherwise only new products get them)</span></label>
+    <noscript><button class="btn btn-ghost btn-sm">Update</button></noscript>
+  </form>
+  <?php endif; ?>
   <?php foreach ($skipped as $si): ?>
     <div class="alert alert-warn">Sheet “<?= h($si['name']) ?>” was not read: <?= h($si['why']) ?>.</div>
   <?php endforeach; ?>
@@ -111,7 +147,7 @@ page_header('Check price list', 'prices');
 
   <div class="stats">
     <div class="stat stat-ok"><b><?= count($plan['new']) ?></b><span>new products</span></div>
-    <div class="stat stat-info"><b><?= count($plan['changed']) ?></b><span>price changes</span></div>
+    <div class="stat stat-info"><b><?= count($plan['changed']) ?></b><span><?= $catChanges ? 'changes (' . $catChanges . ' category)' : 'price changes' ?></span></div>
     <div class="stat"><b><?= count($plan['same']) ?></b><span>already up to date</span></div>
     <?php $probs = count($plan['errors']) + count($plan['gst']) + count($plan['dupes']) + count($plan['locked']); ?>
     <div class="stat <?= $probs ? 'stat-bad' : '' ?>"><b><?= $probs ?></b><span>skipped (see below)</span></div>
@@ -122,7 +158,7 @@ page_header('Check price list', 'prices');
 
     <?php if ($plan['changed']): ?>
     <details class="block" open>
-      <summary>Price changes (<?= count($plan['changed']) ?>)</summary>
+      <summary><?= $catChanges ? 'Changes' : 'Price changes' ?> (<?= count($plan['changed']) ?>)</summary>
       <label class="check"><input type="checkbox" class="toggle-all" data-target="pick-changed" checked> Select all</label>
       <div class="tbl-wrap"><table class="tbl">
         <thead><tr><th class="w1"></th><th>Model</th><th>Product</th><th class="num">Purchase now → new</th><th class="num">Selling now → new</th><th class="num">Final</th></tr></thead>
@@ -131,9 +167,14 @@ page_header('Check price list', 'prices');
           <tr>
             <td><input type="checkbox" name="changed[]" value="<?= $i ?>" class="pick-changed" checked></td>
             <td><?= h($it['modelNumber']) ?></td>
-            <td><?= h($it['oldName']) ?><small class="muted block"><?= h($it['category']) ?></small></td>
+            <td><?= h($it['oldName']) ?><?php if (!empty($it['catChange'])): ?><small class="block">Category: <span class="muted"><?= h($it['oldCategory'] !== '' ? $it['oldCategory'] : '–') ?></span> → <strong><?= h($it['category']) ?></strong></small><?php else: ?><small class="muted block"><?= h($it['category']) ?></small><?php endif; ?></td>
+            <?php if (($it['priceChange'] ?? true)): ?>
             <td class="num"><?= h($m($it['oldPurchase'])) ?> → <strong><?= h($m($it['purchasePrice'])) ?></strong> <?= $pct($it['oldPurchase'], $it['purchasePrice']) ?></td>
             <td class="num"><?= h($m($it['oldSelling'])) ?> → <strong><?= h($m($it['sellingPrice'])) ?></strong> <?= $pct($it['oldSelling'], $it['sellingPrice']) ?></td>
+            <?php else: ?>
+            <td class="num muted"><?= h($m($it['purchasePrice'])) ?> (same)</td>
+            <td class="num muted"><?= h($m($it['sellingPrice'])) ?> (same)</td>
+            <?php endif; ?>
             <td class="num"><?= h($m($it['finalPrice'])) ?></td>
           </tr>
         <?php endforeach; ?>

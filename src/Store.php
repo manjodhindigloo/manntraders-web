@@ -210,6 +210,7 @@ class Store
                 $writes = [];
                 foreach ($chunk as $it) {
                     $data = ['purchasePrice' => $it['purchasePrice'], 'sellingPrice' => $it['sellingPrice'], 'finalPrice' => $it['finalPrice']];
+                    if (!empty($it['catChange']) && trim((string) $it['category']) !== '') $data['category'] = (string) $it['category'];
                     $writes[] = [
                         'update' => ['name' => $this->fb->docName($this->docPath('products', $it['id'])), 'fields' => FirebaseClient::encodeFields($data)],
                         'updateMask' => ['fieldPaths' => array_keys($data)],

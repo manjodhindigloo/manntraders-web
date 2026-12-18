@@ -120,6 +120,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $to = trim(preg_replace('/\s+/', ' ', (string) ($_POST['cat_to'][$i] ?? '')));
         if ($from !== '' && $to !== '') $p['categoryMap'][PdfTable::norm($from)] = ['from' => $from, 'to' => mb_substr($to, 0, 60)];
     }
+    $p['categoryRules'] = [];
+    foreach ((array) ($_POST['rule_contains'] ?? []) as $i => $w) {
+        $w = trim(preg_replace('/\s+/', ' ', (string) $w));
+        $to = trim(preg_replace('/\s+/', ' ', (string) ($_POST['rule_to'][$i] ?? '')));
+        if ($w !== '' && $to !== '') $p['categoryRules'][] = ['contains' => mb_substr($w, 0, 60), 'to' => mb_substr($to, 0, 60)];
+    }
     foreach ($catRows as $k => &$cr) $cr['to'] = $p['categoryMap'][$k]['to'] ?? '';
     unset($cr);
 
@@ -218,14 +224,29 @@ page_header($profile ? 'Edit ' . PriceList::label($profile) . ' profile' : 'New 
       <label class="check span-2"><input type="checkbox" name="nameTitleCase" value="1" <?= !empty($p['nameTitleCase']) ? 'checked' : '' ?>> Write product names in normal case — useful when the name is built from several columns (“DIRECT COOL REFRIGERATOR 175L Inox” → “Direct Cool Refrigerator 175L Inox”)</label>
     </div>
 
+    <?php if (!empty($p['map']['category']) || $catRows): $rules = array_values($p['categoryRules'] ?? []); ?>
+      <h2 class="mt">Group categories by word</h2>
+      <p class="muted small">Any category <strong>containing</strong> the word is saved as the name you give — e.g. “Hob” → Gas Stove covers “Hob Tops with DB Burners”, “Hobs with Total Brass Burners” and so on. Rules are checked from the top; the first match wins. A name typed in the table below for one category comes first.</p>
+      <div class="tbl-wrap"><table class="tbl catmap">
+        <thead><tr><th>If the category contains</th><th>Save in your store as</th></tr></thead>
+        <tbody>
+        <?php for ($ri = 0; $ri < count($rules) + 3; $ri++): ?>
+          <tr>
+            <td><input name="rule_contains[<?= $ri ?>]" value="<?= h($rules[$ri]['contains'] ?? '') ?>" placeholder="<?= $ri === count($rules) ? 'e.g. Hob' : '' ?>"></td>
+            <td><input name="rule_to[<?= $ri ?>]" value="<?= h($rules[$ri]['to'] ?? '') ?>" list="store-cats" placeholder="<?= $ri === count($rules) ? 'e.g. Gas Stove' : '' ?>"></td>
+          </tr>
+        <?php endfor; ?>
+        </tbody>
+      </table></div>
+    <?php endif; ?>
     <?php if ($catRows): ?>
       <h2 class="mt">Category names</h2>
-      <p class="muted small">How each of this brand’s categories should be named in your store. Leave blank to keep the brand’s name<?= !empty($p['titleCase']) ? ' in normal case' : '' ?>. Applies to <strong>new</strong> products; existing products keep their category.</p>
+      <p class="muted small">How each of this brand’s categories should be named in your store. Leave blank to keep the brand’s name<?= !empty($p['titleCase']) ? ' in normal case' : '' ?>. Applies to <strong>new</strong> products (and to existing ones when you tick “Also set these categories…” on the check page). Grey text = what it becomes now.</p>
       <div class="tbl-wrap tall"><table class="tbl catmap">
         <thead><tr><th>In the price list</th><th class="num">Products</th><th>Save in your store as</th></tr></thead>
         <tbody>
         <?php $i = 0; foreach ($catRows as $k => $cr):
-            $default = PriceList::category(['titleCase' => !empty($p['titleCase'])], $cr['from'], array_combine(array_map(fn($c) => strtolower(preg_replace('/[^a-z0-9]/i', '', $c)), array_values($storeCats)), array_values($storeCats)) ?: []); ?>
+            $default = PriceList::category(['titleCase' => !empty($p['titleCase']), 'categoryRules' => $p['categoryRules'] ?? []], $cr['from'], array_combine(array_map(fn($c) => strtolower(preg_replace('/[^a-z0-9]/i', '', $c)), array_values($storeCats)), array_values($storeCats)) ?: []); ?>
           <tr>
             <td><?= h($cr['from']) ?><input type="hidden" name="cat_from[<?= $i ?>]" value="<?= h($cr['from']) ?>"></td>
             <td class="num"><?= $cr['n'] ?: '–' ?></td>
@@ -234,10 +255,10 @@ page_header($profile ? 'Edit ' . PriceList::label($profile) . ' profile' : 'New 
         <?php $i++; endforeach; ?>
         </tbody>
       </table></div>
-      <datalist id="store-cats"><?php foreach ($storeCats as $c): ?><option value="<?= h($c) ?>"><?php endforeach; ?></datalist>
     <?php elseif (!empty($p['map']['category'])): ?>
       <p class="muted small mt">Upload this brand’s price list to rename its categories.</p>
     <?php endif; ?>
+    <datalist id="store-cats"><?php foreach ($storeCats as $c): ?><option value="<?= h($c) ?>"><?php endforeach; ?></datalist>
 
     <?php if ($sample): ?>
       <h2 class="mt">First rows of the file</h2>

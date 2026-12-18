@@ -195,7 +195,7 @@ page_header('Add/Update Bulk Products', 'prices');
     <div><h2>Your brand profiles</h2><p class="muted small">A profile remembers which column of a brand’s list is the model number, name, price and category. Only you see your profiles.</p></div>
     <div class="quick">
     <?php foreach ($missingPresets as $key => $pr): ?>
-      <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="preset"><input type="hidden" name="preset" value="<?= h($key) ?>"><button class="btn btn-ghost btn-sm">+ Add ready-made <?= h($pr['brand']) ?> profile</button></form>
+      <form method="post"><?= csrf_field() ?><input type="hidden" name="action" value="preset"><input type="hidden" name="preset" value="<?= h($key) ?>"><button class="btn btn-ghost btn-sm">+ Add ready-made <?= h(PriceList::label($pr)) ?> profile</button></form>
     <?php endforeach; ?>
     </div>
   </div>

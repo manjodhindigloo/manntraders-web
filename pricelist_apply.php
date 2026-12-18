@@ -34,11 +34,15 @@ if ($profile) {
     $profile['markup'] = $plan['markup'];
     $profile['sellingMode'] = $plan['mode'] ?? 'markup';
     if (isset($plan['skipSheets'])) $profile['skipSheets'] = $plan['skipSheets'];
+    if (isset($plan['skipCategories'])) $profile['skipCategories'] = $plan['skipCategories'];
+    if (isset($plan['fixCategories'])) $profile['fixCategories'] = (bool) $plan['fixCategories'];
     $profile['lastUsed'] = date('c');
     try { PriceList::saveProfile($user['uid'], $profile); } catch (Throwable $e) { /* not critical */ }
 }
 
-$msg = "{$r['created']} new product" . ($r['created'] === 1 ? '' : 's') . " added, {$r['updated']} price" . ($r['updated'] === 1 ? '' : 's') . ' updated.';
+$catFixed = count(array_filter($changed, fn($c) => !empty($c['catChange'])));
+$msg = "{$r['created']} new product" . ($r['created'] === 1 ? '' : 's') . " added, {$r['updated']} product" . ($r['updated'] === 1 ? '' : 's') . ' updated'
+    . ($catFixed && !$r['error'] ? " ({$catFixed} with a new category)" : '') . '.';
 if ($r['error']) {
     flash('error', $msg . ' Then stopped: ' . $r['error'] . ' Upload the same list again to finish — already-updated products will show as up to date.');
 } else {

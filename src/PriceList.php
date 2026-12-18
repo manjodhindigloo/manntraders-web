@@ -27,6 +27,18 @@ class PriceList
     /** In a name pattern, {Model number} is the cleaned model number (after "remove words"). */
     public const MODEL_TOKEN = 'Model number';
 
+    /** Category tick-box label for rows without a category. */
+    public const NO_CATEGORY = '(no category)';
+
+    /** Ready-made "contains" category rules for Glen's detailed group headings. */
+    public const GLEN_CATEGORY_RULES = [
+        ['contains' => 'Induction', 'to' => 'Induction Cooker'],
+        ['contains' => 'Hob',       'to' => 'Gas Stove'],
+        ['contains' => 'Cook Top',  'to' => 'Gas Stove'],
+        ['contains' => 'Chimney',   'to' => 'Kitchen Chimney'],
+        ['contains' => 'Hood',      'to' => 'Kitchen Chimney'],
+    ];
+
     /** In a name pattern, {IFB KG} is the capacity read from an IFB model code (TL701MG1S → 7, 1014 → 10). */
     public const IFB_KG_TOKEN = 'IFB KG';
 
@@ -186,6 +198,7 @@ class PriceList
             'markup'      => 30,
             'sellingMode' => 'markup',
             'headers'     => ['Product', 'MRP', 'Customer Offer', 'Column 4', 'Customer Pays', 'Dealer Margin', 'Column 7', 'Dealer Cost', self::GROUP_COLUMN, self::SHEET_COLUMN],
+            'categoryRules' => self::GLEN_CATEGORY_RULES,
         ];
     }
 
@@ -417,10 +430,15 @@ class PriceList
         if (!is_file($f)) return [];
         $data = json_decode((string) file_get_contents($f), true);
         $list = is_array($data['profiles'] ?? null) ? $data['profiles'] : [];
-        foreach ($list as &$p) {
+        foreach ($list as $pk => &$p) {
+            if (empty($p['id'])) $p['id'] = (string) $pk;   // saving keeps the same profile, never a copy
             // IFB profiles added before top-load support: same list layout, name now follows PRODUCT
             if (in_array($p['nameTemplate'] ?? '', self::OLD_IFB_TEMPLATES, true)) {
                 $p['nameTemplate'] = self::ifbPreset()['nameTemplate'];
+            }
+            if (!array_key_exists('categoryRules', $p) && strcasecmp((string) $p['brand'], 'Glen') === 0
+                && PdfTable::norm((string) ($p['map']['modelNumber'] ?? '')) === 'PRODUCT') {
+                $p['categoryRules'] = self::GLEN_CATEGORY_RULES;
             }
             if (($p['nameTemplate'] ?? '') === self::ifbPreset()['nameTemplate'] && trim((string) ($p['label'] ?? '')) === '') {
                 $p['label'] = self::ifbPreset()['label'];
@@ -672,6 +690,12 @@ class PriceList
         $map = $profile['categoryMap'] ?? [];
         $k = PdfTable::norm($raw);
         if (isset($map[$k]['to']) && trim($map[$k]['to']) !== '') return trim($map[$k]['to']);
+        // "contains" rules, first match wins: Hob → Gas Stove covers "Hob Tops with DB Burners", "Hobs with …"
+        foreach (($profile['categoryRules'] ?? []) as $rule) {
+            $w = PdfTable::norm((string) ($rule['contains'] ?? ''));
+            $to = trim((string) ($rule['to'] ?? ''));
+            if ($w !== '' && $to !== '' && str_contains($k, $w)) return $to;
+        }
         $c = !empty($profile['titleCase']) ? self::titleCase($raw) : $raw;
         $ck = strtolower(preg_replace('/[^a-z0-9]/i', '', $c));
         return $catSpelling[$ck] ?? $c;
@@ -727,6 +751,10 @@ class PriceList
         ];
         if ($missing) return $res;
         $useColumn = $mode === 'column' && isset($cols['sellingPrice']);
+        $res['categories'] = [];
+        $res['catSkipped'] = 0;
+        $skipCats = array_flip(array_map(fn($c) => PdfTable::norm((string) $c), (array) ($profile['skipCategories'] ?? [])));
+        $fixCats = !empty($profile['fixCategories']);
         $res['mode'] = $useColumn ? 'column' : 'markup';
 
         $step = (int) ($profile['rounding'] ?? 10);
@@ -796,6 +824,13 @@ class PriceList
             }
 
             $category = self::category($profile, $get($r, 'category'), $catSpelling);
+            $catKey = $category !== '' ? $category : self::NO_CATEGORY;
+            $res['categories'][$catKey] = ($res['categories'][$catKey] ?? 0) + 1;
+            if (isset($skipCats[PdfTable::norm($catKey)])) {
+                unset($seen[$key]);           // shown as "not in this list — left unchanged"
+                $res['catSkipped']++;
+                continue;
+            }
             if (trim((string) ($profile['nameTemplate'] ?? '')) !== '') {
                 $name = self::fillPattern($profile, $r, $table['headers'], mb_strtoupper($model));
             } elseif (is_array($cols['name'] ?? null)) {
@@ -827,8 +862,12 @@ class PriceList
                 $one['oldPurchase'] = ProductImport::cleanPrice($ex['purchasePrice']);
                 $one['oldSelling'] = ProductImport::cleanPrice($ex['sellingPrice']);
                 $one['oldName'] = $ex['name'];
+                $one['oldCategory'] = $ex['category'];
                 $one['finalPrice'] = self::fmt(max(0, $sell - $disc));
-                $same = abs((float) $one['oldPurchase'] - $buyF) < 0.005 && abs((float) $one['oldSelling'] - $sell) < 0.005;
+                // "fix categories": the store's category differs from the (renamed) list category
+                $one['catChange'] = $fixCats && $category !== '' && trim((string) $ex['category']) !== $category;
+                $one['priceChange'] = !(abs((float) $one['oldPurchase'] - $buyF) < 0.005 && abs((float) $one['oldSelling'] - $sell) < 0.005);
+                $same = !$one['priceChange'] && !$one['catChange'];
                 if ($same) { $res['same'][] = $one; continue; }
                 if ($ex['createdAt'] === '') { $res['locked'][] = $one; continue; } // rules need createdAt to update
                 $res['changed'][] = $one;
