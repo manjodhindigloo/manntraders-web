@@ -148,6 +148,30 @@ class PriceList
         return $m;
     }
 
+    /** "Split" rules: in this category, a model/name containing the word moves to another category. */
+    public static function splitCategory(array $profile, string $category, string $modelAndName): string
+    {
+        $c = PdfTable::norm($category);
+        $k = PdfTable::norm($modelAndName);
+        foreach (($profile['splitRules'] ?? []) as $rule) {
+            $w = PdfTable::norm((string) ($rule['contains'] ?? ''));
+            $to = trim((string) ($rule['to'] ?? ''));
+            if ($w !== '' && $to !== '' && PdfTable::norm((string) ($rule['in'] ?? '')) === $c && str_contains($k, $w)) return $to;
+        }
+        return $category;
+    }
+
+    /** Which ready-made profile a saved profile is (its 'preset', or same brand + model-number column). */
+    public static function presetKeyOf(array $p): ?string
+    {
+        if (!empty($p['preset'])) return (string) $p['preset'];
+        foreach (self::presets() as $key => $pr) {
+            if (strcasecmp((string) $p['brand'], (string) $pr['brand']) === 0
+                && PdfTable::norm((string) ($p['map']['modelNumber'] ?? '')) === PdfTable::norm((string) $pr['map']['modelNumber'])) return $key;
+        }
+        return null;
+    }
+
     /** Category for a "(by product name)" row: name rules, else the profile's default (Other). */
     public static function categoryFromName(array $profile, string $name): string
     {
@@ -241,9 +265,10 @@ class PriceList
             'sellingMode'   => 'markup',
             'headers'       => ['PRODUCT', 'MODEL', 'KG', 'MRP', 'DP'],
             'categoryMap'   => [
-                'FL' => ['from' => 'FL', 'to' => 'Washing Machine'],
-                'TL' => ['from' => 'TL', 'to' => 'Washing Machine'],
+                'FL' => ['from' => 'FL', 'to' => 'Front Load Washing Machine'],
+                'TL' => ['from' => 'TL', 'to' => 'Top Load Washing Machine'],
             ],
+            'catGuideVersion' => 1,
         ];
     }
 
@@ -272,13 +297,19 @@ class PriceList
             'sellingMode'   => 'markup',
             'headers'       => ['Category', 'WRNT', 'MODEL', 'Code', 'CAP/STAR', 'COLOR', 'Features / Description', 'MRP', 'DP', 'NLC', 'Remarks'],
             'categoryMap'   => [
-                'DIRECTCOOLREFRIGERATOR'  => ['from' => 'DIRECT COOL REFRIGERATOR', 'to' => 'Refrigerator'],
-                'FROSTFREE'               => ['from' => 'FROST FREE', 'to' => 'Refrigerator'],
-                'SEMIAUTOWASHINGMACHINE'  => ['from' => 'SEMI-AUTO WASHING MACHINE', 'to' => 'Washing Machine'],
-                'FULLYAUTOWASHINGMACHINE' => ['from' => 'FULLY AUTO WASHING MACHINE', 'to' => 'Washing Machine'],
+                'DIRECTCOOLREFRIGERATOR'  => ['from' => 'DIRECT COOL REFRIGERATOR', 'to' => 'Single Door Refrigerator'],
+                'FROSTFREE'               => ['from' => 'FROST FREE', 'to' => 'Double Door Refrigerator'],
+                'SEMIAUTOWASHINGMACHINE'  => ['from' => 'SEMI-AUTO WASHING MACHINE', 'to' => 'Semi Automatic Washing Machine'],
+                'FULLYAUTOWASHINGMACHINE' => ['from' => 'FULLY AUTO WASHING MACHINE', 'to' => 'Top Load Washing Machine'],
                 'DISHWASHER'              => ['from' => 'DISHWASHER', 'to' => 'Dishwasher'],
                 'MICROWAVE'               => ['from' => 'MICROWAVE', 'to' => 'Microwave Oven'],
             ],
+            // Frost Free side-by-side models (RSB…, R4D…) aren't double door
+            'splitRules' => [
+                ['in' => 'Double Door Refrigerator', 'contains' => 'RSB', 'to' => 'Side-by-Side Refrigerator'],
+                ['in' => 'Double Door Refrigerator', 'contains' => 'R4D', 'to' => 'Side-by-Side Refrigerator'],
+            ],
+            'catGuideVersion' => 1,
         ];
     }
 
@@ -301,12 +332,18 @@ class PriceList
             'headers'     => ['Category', 'Model', 'Product', 'NLC'],
             // Whirlpool's product types -> the app's store categories (agreed)
             'categoryMap' => [
-                'DIRECTCOOL'     => ['from' => 'DIRECT COOL', 'to' => 'Refrigerator'],
-                'FROSTFREE'      => ['from' => 'FROST FREE', 'to' => 'Refrigerator'],
-                'SEMIAUTOMATIC'  => ['from' => 'SEMI AUTOMATIC', 'to' => 'Washing Machine'],
-                'FULLYAUTOMATIC' => ['from' => 'FULLY AUTOMATIC', 'to' => 'Washing Machine'],
+                'DIRECTCOOL'     => ['from' => 'DIRECT COOL', 'to' => 'Single Door Refrigerator'],
+                'FROSTFREE'      => ['from' => 'FROST FREE', 'to' => 'Double Door Refrigerator'],
+                'SEMIAUTOMATIC'  => ['from' => 'SEMI AUTOMATIC', 'to' => 'Semi Automatic Washing Machine'],
+                'FULLYAUTOMATIC' => ['from' => 'FULLY AUTOMATIC', 'to' => 'Top Load Washing Machine'],
                 'MICROWAVE'      => ['from' => 'MICRO WAVE', 'to' => 'Microwave Oven'],
             ],
+            // Fully automatic front loaders (FL XS…, FL XO…)
+            'splitRules' => [
+                ['in' => 'Top Load Washing Machine', 'contains' => 'FL XS', 'to' => 'Front Load Washing Machine'],
+                ['in' => 'Top Load Washing Machine', 'contains' => 'FL XO', 'to' => 'Front Load Washing Machine'],
+            ],
+            'catGuideVersion' => 1,
         ];
     }
 
@@ -639,6 +676,19 @@ class PriceList
                 $p['nameCategoryRules'] = $p['nameCategoryRules'] ?? self::GLEN_NAME_RULES;
                 $p['nameCategoryDefault'] = $p['nameCategoryDefault'] ?? 'Other';
                 $p['glenMapVersion'] = 1;
+            }
+            // Consolidated category guide: IFB, Voltas Beko, Whirlpool get the new category names once.
+            // Only names that are still the old ready-made ones (Refrigerator, Washing Machine) or empty change.
+            if ((int) ($p['catGuideVersion'] ?? 0) < 1 && in_array($key = self::presetKeyOf($p), ['ifb', 'voltasbeko', 'whirlpool'], true)) {
+                $pr = self::presets()[$key];
+                $cm = is_array($p['categoryMap'] ?? null) ? $p['categoryMap'] : [];
+                foreach ($pr['categoryMap'] as $k => $e) {
+                    $cur = trim((string) ($cm[$k]['to'] ?? ''));
+                    if (in_array($cur, ['', 'Refrigerator', 'Washing Machine'], true)) $cm[$k] = $e;
+                }
+                $p['categoryMap'] = $cm;
+                if (!isset($p['splitRules']) && isset($pr['splitRules'])) $p['splitRules'] = $pr['splitRules'];
+                $p['catGuideVersion'] = 1;
             }
             // Sunflame category renames: added once; names you typed yourself are kept
             if (strcasecmp((string) $p['brand'], 'Sunflame') === 0 && (int) ($p['sunflameMapVersion'] ?? 0) < 1) {
@@ -1037,6 +1087,7 @@ class PriceList
             if (PdfTable::norm($category) === PdfTable::norm(self::BY_NAME)) {
                 $category = self::categoryFromName($profile, $name !== '' ? $name : $model);
             }
+            $category = self::splitCategory($profile, $category, $model . ' ' . $name);
             $catKey = $category !== '' ? $category : self::NO_CATEGORY;
             $res['categories'][$catKey] = ($res['categories'][$catKey] ?? 0) + 1;
             if (isset($skipCats[PdfTable::norm($catKey)])) {

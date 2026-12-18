@@ -132,6 +132,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $to = trim(preg_replace('/\s+/', ' ', (string) ($_POST['nrule_to'][$i] ?? '')));
         if ($w !== '' && $to !== '') $p['nameCategoryRules'][] = ['contains' => mb_substr($w, 0, 60), 'to' => mb_substr($to, 0, 60)];
     }
+    $p['splitRules'] = [];
+    foreach ((array) ($_POST['split_in'] ?? []) as $i => $in) {
+        $in = trim(preg_replace('/\s+/', ' ', (string) $in));
+        $w = trim(preg_replace('/\s+/', ' ', (string) ($_POST['split_contains'][$i] ?? '')));
+        $to = trim(preg_replace('/\s+/', ' ', (string) ($_POST['split_to'][$i] ?? '')));
+        if ($in !== '' && $w !== '' && $to !== '') $p['splitRules'][] = ['in' => mb_substr($in, 0, 60), 'contains' => mb_substr($w, 0, 60), 'to' => mb_substr($to, 0, 60)];
+    }
     $p['nameCategoryDefault'] = mb_substr(trim((string) ($_POST['nameCategoryDefault'] ?? '')), 0, 60);
     foreach ($catRows as $k => &$cr) $cr['to'] = $p['categoryMap'][$k]['to'] ?? '';
     unset($cr);
@@ -265,6 +272,22 @@ page_header($profile ? 'Edit ' . PriceList::label($profile) . ' profile' : 'New 
       <label class="mt">Anything else goes in
         <input name="nameCategoryDefault" value="<?= h($p['nameCategoryDefault'] ?? 'Other') ?>" list="store-cats" style="max-width:280px">
       </label>
+    <?php endif; ?>
+    <?php if (!empty($p['map']['category'])): $splits = array_values($p['splitRules'] ?? []); ?>
+      <h2 class="mt">Split a category by model</h2>
+      <p class="muted small">When one category in the list holds two kinds of product — e.g. Frost Free holds double door <em>and</em> side-by-side fridges — move the ones whose <strong>model number or name</strong> contains a word. Checked after the renames below.</p>
+      <div class="tbl-wrap"><table class="tbl catmap">
+        <thead><tr><th>In category</th><th>If model / name contains</th><th>Move to</th></tr></thead>
+        <tbody>
+        <?php for ($ri = 0; $ri < count($splits) + 2; $ri++): ?>
+          <tr>
+            <td><input name="split_in[<?= $ri ?>]" value="<?= h($splits[$ri]['in'] ?? '') ?>" list="store-cats" placeholder="<?= $ri === count($splits) ? 'e.g. Double Door Refrigerator' : '' ?>"></td>
+            <td><input name="split_contains[<?= $ri ?>]" value="<?= h($splits[$ri]['contains'] ?? '') ?>" placeholder="<?= $ri === count($splits) ? 'e.g. RSB' : '' ?>"></td>
+            <td><input name="split_to[<?= $ri ?>]" value="<?= h($splits[$ri]['to'] ?? '') ?>" list="store-cats" placeholder="<?= $ri === count($splits) ? 'e.g. Side-by-Side Refrigerator' : '' ?>"></td>
+          </tr>
+        <?php endfor; ?>
+        </tbody>
+      </table></div>
     <?php endif; ?>
     <?php if ($catRows): ?>
       <h2 class="mt">Category names</h2>

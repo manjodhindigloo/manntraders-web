@@ -83,6 +83,23 @@ Each store admin keeps their own **brand profiles**. A profile says which column
 | category | SUB CATEGORY (written in normal case, e.g. "Built In Hob") |
 | *check only* | RETAILER BASIC (with-GST ÷ basic must look like a GST rate, otherwise the row is skipped as possibly misread) |
 
+**Categories from the consolidated category guide** (ready-made profiles; existing profiles are upgraded once, only where the category is still the old "Refrigerator" / "Washing Machine" or empty, so names you typed stay):
+
+| Brand | List category | Category |
+|---|---|---|
+| IFB | FL / TL | Front Load Washing Machine / Top Load Washing Machine |
+| IFB Microwave | MWO (Convection, Solo, Grill) | Microwave Oven |
+| Voltas Beko | DIRECT COOL REFRIGERATOR | Single Door Refrigerator |
+| Voltas Beko | FROST FREE | Double Door Refrigerator; RSB… and R4D… models → Side-by-Side Refrigerator |
+| Voltas Beko | SEMI-AUTO / FULLY AUTO WASHING MACHINE | Semi Automatic / Top Load Washing Machine |
+| Voltas Beko | DISHWASHER / MICROWAVE | Dishwasher / Microwave Oven |
+| Whirlpool | DIRECT COOL / FROST FREE | Single Door / Double Door Refrigerator |
+| Whirlpool | SEMI AUTOMATIC | Semi Automatic Washing Machine |
+| Whirlpool | FULLY AUTOMATIC | Top Load Washing Machine; FL XS… and FL XO… → Front Load Washing Machine |
+| Whirlpool | MICRO WAVE | Microwave Oven |
+
+**Split a category by model** (profile editor): within one list category, products whose model number or name contains a word move to another category. That's how Frost Free side-by-side models and Whirlpool's front loaders are separated.
+
 **Sunflame categories** (both Sunflame profiles): Cooker Hoods → Kitchen Chimney, Glass Cooktops → Gas Stove, Built-in Hobs → Built-in Hob, Hobtops → Gas Stove. Existing Sunflame profiles get these once; names you typed yourself are kept.
 
 A ready-made **Sunflame Excel** profile reads Sunflame lists in the app's own columns (e.g. *Sunflame_Price_List_Pages_1_to_14.xlsx*: modelNumber | name | brand | category | description | purchasePrice | sellingPrice | remarks). Model number, name, purchase price, category and description are used as they are. The list's sellingPrice can be used with "Use the list's selling price", and remarks are ignored. Its model numbers (e.g. `ULTIMA 90 BLDC`) are different from the PDF's SAP codes, so a product that's in both lists is saved twice.
