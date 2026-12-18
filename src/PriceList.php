@@ -30,8 +30,23 @@ class PriceList
     /** Category tick-box label for rows without a category. */
     public const NO_CATEGORY = '(no category)';
 
-    /** Ready-made "contains" category rules for Glen's detailed group headings. */
+    /**
+     * Ready-made "contains" category rules for Glen's group headings (first match wins):
+     * "Built-in-Hobs Induction", "Hob Top Induction", "Induction Cooker" → Induction;
+     * "Built-in-Ovens" → Oven; "Hob Tops with DB Burners", "Hobs with Double Ring Forged Brass Burners",
+     * "Cook Tops - Glass Top" … → Gas Stove; chimneys and hoods → Kitchen Chimney.
+     */
     public const GLEN_CATEGORY_RULES = [
+        ['contains' => 'Induction',     'to' => 'Induction'],
+        ['contains' => 'Built-in-Oven', 'to' => 'Oven'],
+        ['contains' => 'Hob',           'to' => 'Gas Stove'],
+        ['contains' => 'Cook Top',      'to' => 'Gas Stove'],
+        ['contains' => 'Chimney',       'to' => 'Kitchen Chimney'],
+        ['contains' => 'Hood',          'to' => 'Kitchen Chimney'],
+    ];
+
+    /** The first ready-made Glen rules; profiles still using them exactly are upgraded. */
+    private const GLEN_CATEGORY_RULES_V1 = [
         ['contains' => 'Induction', 'to' => 'Induction Cooker'],
         ['contains' => 'Hob',       'to' => 'Gas Stove'],
         ['contains' => 'Cook Top',  'to' => 'Gas Stove'],
@@ -440,6 +455,7 @@ class PriceList
                 && PdfTable::norm((string) ($p['map']['modelNumber'] ?? '')) === 'PRODUCT') {
                 $p['categoryRules'] = self::GLEN_CATEGORY_RULES;
             }
+            if (($p['categoryRules'] ?? null) === self::GLEN_CATEGORY_RULES_V1) $p['categoryRules'] = self::GLEN_CATEGORY_RULES;
             if (($p['nameTemplate'] ?? '') === self::ifbPreset()['nameTemplate'] && trim((string) ($p['label'] ?? '')) === '') {
                 $p['label'] = self::ifbPreset()['label'];
             }

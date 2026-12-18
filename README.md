@@ -100,13 +100,14 @@ Glen's list has about 50 detailed headings, so the Glen profile **groups them by
 
 | If the heading contains | Saved as |
 |---|---|
-| Induction | Induction Cooker |
+| Induction | Induction |
+| Built-in-Oven | Oven |
 | Hob | Gas Stove |
 | Cook Top | Gas Stove |
 | Chimney | Kitchen Chimney |
 | Hood | Kitchen Chimney |
 
-Rules are checked from the top and the first match wins. A name typed for one heading in the *Category names* table comes first. Existing Glen profiles get these rules once, automatically.
+Rules are checked from the top and the first match wins. A name typed for one heading in the *Category names* table comes first. Existing Glen profiles get these rules once, automatically (and profiles still using the first version of the rules are upgraded). So "Built-in-Hobs Induction" and "Hob Top Induction" → Induction, "Built-in-Ovens" → Oven, "Hobs with Double Ring Forged Brass Burners" → Gas Stove.
 
 **Category tick boxes (every brand):** the check page lists the list's categories, after renaming, with product counts. Untick one you don't sell (e.g. "Cooking Ranges - Indian") and its products are skipped. They're not added or changed, and products you already have stay as they are. Your choice is remembered for the next upload of that brand. Tick **Also set these categories on products already in your store** to fix categories saved by earlier uploads. Those products are then listed as changes (old → new category) and only their category is written. Prices are written only if they changed too.
 
