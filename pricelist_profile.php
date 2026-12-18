@@ -73,8 +73,8 @@ uasort($catRows, fn($a, $b) => strcasecmp($a['from'], $b['from']));
 // Suggestions: categories already used in the store + enabled catalog categories
 $storeCats = [];
 try {
-    foreach (store()->products() as $sp) if ($sp['category'] !== '') $storeCats[mb_strtolower($sp['category'])] = $sp['category'];
-    foreach (store()->catalog('categories')['enabled'] as $c) $storeCats[mb_strtolower($c)] = $c;
+    foreach (store()->products() as $sp) if ($sp['category'] !== '') $storeCats[Store::categoryKey($sp['category'])] = Store::canonCategory($sp['category']);
+    foreach (store()->catalog('categories')['enabled'] as $c) $storeCats[Store::categoryKey($c)] = Store::canonCategory($c);
 } catch (Throwable $e) { /* suggestions are optional */ }
 uasort($storeCats, 'strcasecmp');
 

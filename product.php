@@ -32,7 +32,7 @@ page_header($p['name'], 'products');
   <section class="card">
     <div class="row-between">
       <div>
-        <span class="tag"><?= h($p['category']) ?></span>
+        <span class="tag"><?= h(Store::canonCategory($p['category'])) ?></span>
         <h1 class="mt-s"><?= h($p['name']) ?></h1>
         <p class="muted"><?= h($p['brand']) ?> · Model <strong><?= h($p['modelNumber']) ?></strong></p>
       </div>

@@ -100,7 +100,9 @@ Each store admin keeps their own **brand profiles**. A profile says which column
 
 **Split a category by model** (profile editor): within one list category, products whose model number or name contains a word move to another category. That's how Frost Free side-by-side models and Whirlpool's front loaders are separated.
 
-**Sunflame categories** (both Sunflame profiles): Cooker Hoods → Kitchen Chimney, Glass Cooktops → Gas Stove, Built-in Hobs → Built-in Hob, Hobtops → Gas Stove. Existing Sunflame profiles get these once; names you typed yourself are kept.
+**One name for Built In Hob:** "Build In Hob", "Build-in Hob", "Built-in Hob" and "Built In Hob" are all treated as **Built In Hob**. New and edited products and price-list imports save that name. The product form, filters and dashboard show it once, and the filter finds products saved under any of the spellings. To rewrite older products, use "Also set these categories on products already in your store" when uploading a price list, or edit the product. Spellings are listed in `Store::CATEGORY_ALIASES`.
+
+**Sunflame categories** (both Sunflame profiles): Cooker Hoods → Kitchen Chimney, Glass Cooktops → Gas Stove, Built-in Hobs → Built In Hob, Hobtops → Gas Stove. Existing Sunflame profiles get these once; names you typed yourself are kept.
 
 A ready-made **Sunflame Excel** profile reads Sunflame lists in the app's own columns (e.g. *Sunflame_Price_List_Pages_1_to_14.xlsx*: modelNumber | name | brand | category | description | purchasePrice | sellingPrice | remarks). Model number, name, purchase price, category and description are used as they are. The list's sellingPrice can be used with "Use the list's selling price", and remarks are ignored. Its model numbers (e.g. `ULTIMA 90 BLDC`) are different from the PDF's SAP codes, so a product that's in both lists is saved twice.
 
@@ -121,7 +123,7 @@ Glen's list has about 50 group headings. The Glen profile maps each one to a cat
 
 | Glen groups | Category |
 |---|---|
-| Hobs…, Hob Tops…, Built-in-Hobs Induction, Hobtops & Built-in-Hobs | Built-in Hob |
+| Hobs…, Hob Tops…, Built-in-Hobs Induction, Hobtops & Built-in-Hobs | Built In Hob |
 | Cook Tops…, Free Standing Hob | Gas Stove |
 | Hob Top Induction, Induction Cooker | Induction Cooktop |
 | Built-in-Ovens | Microwave Oven |
@@ -136,7 +138,7 @@ These are in the profile's *Category names* table, where you can change any of t
 
 **(by product name):** the two groups with mixed products get each product's category from its name, using the profile's *Category from the product name* rules (first match wins). For example Hood → Kitchen Chimney, Kettle → Electric Kettle, Fryer → Air Fryer, Mixer, Grinder, Chopper, Blender or Juicer → Food Processor, Hot Plate or Infrared → Electric Cooktop, Dosa Maker → Roti Maker. Anything else goes to **Other**: warmer plates, soup maker, bread maker, multi cook.
 
-The *Group categories by word* rules only catch headings Glen adds in later lists (e.g. a new "Hob…" heading → Built-in Hob).
+The *Group categories by word* rules only catch headings Glen adds in later lists (e.g. a new "Hob…" heading → Built In Hob).
 
 **Category tick boxes (every brand):** the check page lists the list's categories, after renaming, with product counts. Untick one you don't sell (e.g. "Cooking Ranges - Indian") and its products are skipped. They're not added or changed, and products you already have stay as they are. Your choice is remembered for the next upload of that brand. Tick **Also set these categories on products already in your store** to fix categories saved by earlier uploads. Those products are then listed as changes (old → new category) and only their category is written. Prices are written only if they changed too.
 

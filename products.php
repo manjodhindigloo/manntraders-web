@@ -22,7 +22,7 @@ $brandOpts = [];
 $catOpts = [];
 foreach ($all as $p) {
     if ($p['brand'] !== '') $brandOpts[mb_strtolower($p['brand'])] = $p['brand'];
-    if ($p['category'] !== '') $catOpts[mb_strtolower($p['category'])] = $p['category'];
+    if ($p['category'] !== '') $catOpts[Store::categoryKey($p['category'])] = Store::canonCategory($p['category']);
 }
 uasort($brandOpts, 'strcasecmp');
 uasort($catOpts, 'strcasecmp');
@@ -31,7 +31,7 @@ uasort($catOpts, 'strcasecmp');
 $needle = mb_strtolower($q);
 $rows = array_filter($all, function ($p) use ($needle, $brand, $category) {
     if ($brand !== '' && mb_strtolower($p['brand']) !== mb_strtolower($brand)) return false;
-    if ($category !== '' && mb_strtolower($p['category']) !== mb_strtolower($category)) return false;
+    if ($category !== '' && Store::categoryKey($p['category']) !== Store::categoryKey($category)) return false;
     if ($needle === '') return true;
     foreach (['name', 'modelNumber', 'brand', 'category', 'description'] as $f) {
         if (str_contains(mb_strtolower($p[$f]), $needle)) return true;
@@ -99,7 +99,7 @@ page_header('Products', 'products');
     </select>
     <select name="category" onchange="this.form.submit()">
       <option value="">All categories</option>
-      <?php foreach ($catOpts as $c): ?><option <?= mb_strtolower($c) === mb_strtolower($category) ? 'selected' : '' ?>><?= h($c) ?></option><?php endforeach; ?>
+      <?php foreach ($catOpts as $c): ?><option <?= Store::categoryKey($c) === Store::categoryKey($category) ? 'selected' : '' ?>><?= h($c) ?></option><?php endforeach; ?>
     </select>
     <select name="sort" onchange="this.form.submit()">
       <?php foreach (['recent' => 'Recently updated', 'name' => 'Name A–Z', 'model' => 'Model A–Z', 'price_asc' => 'Price: low to high', 'price_desc' => 'Price: high to low'] as $k => $label): ?>
@@ -136,7 +136,7 @@ page_header('Products', 'products');
           <?php if (is_admin()): ?><td><input type="checkbox" name="ids[]" value="<?= h($p['id']) ?>" class="sel"></td><?php endif; ?>
           <td data-label="Product"><a class="pname" href="product.php?id=<?= urlencode($p['id']) ?>"><?= h($p['name']) ?></a><small class="muted block"><?= h($p['modelNumber']) ?></small></td>
           <td data-label="Brand"><?= h($p['brand']) ?></td>
-          <td data-label="Category"><?= h($p['category']) ?></td>
+          <td data-label="Category"><?= h(Store::canonCategory($p['category'])) ?></td>
           <?php if (is_admin()): ?><td class="num" data-label="Purchase"><?= h(Store::money($p['purchasePrice'])) ?></td><?php endif; ?>
           <td class="num" data-label="Selling"><?= h(Store::money($p['sellingPrice'])) ?></td>
           <td class="num" data-label="Final"><strong><?= h(Store::money($p['finalPrice'] ?: $p['sellingPrice'])) ?></strong></td>

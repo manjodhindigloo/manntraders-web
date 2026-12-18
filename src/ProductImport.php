@@ -178,6 +178,7 @@ class ProductImport
         foreach (self::FIELDS as $f) {
             $data[$f] = (string) ($p[$f] ?? '');
         }
+        if (isset($data['category']) && class_exists('Store')) $data['category'] = Store::canonCategory($data['category']);
         if ($isNew) {
             $data['added'] = 'auto';
         }

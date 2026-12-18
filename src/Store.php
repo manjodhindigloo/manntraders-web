@@ -15,7 +15,7 @@ class Store
     ];
     public const FALLBACK_CATEGORIES = [
         'Air Conditioner (AC)', 'Air Cooler', 'Refrigerator', 'Washing Machine', 'LED / Smart TV',
-        'Microwave Oven', 'Water Purifier (RO/UV)', 'Kitchen Chimney', 'Build In Hob', 'Geyser / Water Heater',
+        'Microwave Oven', 'Water Purifier (RO/UV)', 'Kitchen Chimney', 'Built In Hob', 'Geyser / Water Heater',
     ];
     public const PRODUCT_FIELDS = [
         'modelNumber', 'name', 'brand', 'category', 'description', 'purchaseDate', 'purchasePrice',
@@ -145,8 +145,45 @@ class Store
     }
 
     /** Adds a product the same way as the app's addProduct(): random id, upper-case model. */
+    /**
+     * Category spellings that mean the same thing → the one name to save and show.
+     * Keys: letters and digits only, upper case (so "Build-in Hob", "BUILT IN HOBS" all match).
+     */
+    public const CATEGORY_ALIASES = [
+        'BUILDINHOB'  => 'Built In Hob',
+        'BUILDINHOBS' => 'Built In Hob',
+        'BUILTINHOB'  => 'Built In Hob',
+        'BUILTINHOBS' => 'Built In Hob',
+    ];
+
+    /** The one name for a category ("Build In Hob", "Built-in Hob" → "Built In Hob"); others unchanged. */
+    public static function canonCategory(string $c): string
+    {
+        $c = trim($c);
+        $k = strtoupper((string) preg_replace('/[^A-Za-z0-9]/', '', $c));
+        return self::CATEGORY_ALIASES[$k] ?? $c;
+    }
+
+    /** Lower-case key for grouping and filtering categories (aliases count as one). */
+    public static function categoryKey(string $c): string
+    {
+        return mb_strtolower(self::canonCategory($c));
+    }
+
+    /** A category list with aliases merged, order kept. */
+    public static function mergeCategories(array $list): array
+    {
+        $out = [];
+        foreach ($list as $c) {
+            $c = self::canonCategory((string) $c);
+            if ($c !== '' && !isset($out[mb_strtolower($c)])) $out[mb_strtolower($c)] = $c;
+        }
+        return array_values($out);
+    }
+
     public function createProduct(array $data): string
     {
+        if (isset($data['category'])) $data['category'] = self::canonCategory((string) $data['category']);
         $id = self::randomId();
         $fields = ['id' => $id, 'storeId' => $this->storeId] + $data + ['added' => 'manually'];
         $this->fb->commit([[
@@ -164,6 +201,7 @@ class Store
     /** Like the app's updateProduct(): only product fields + UpdatedAt change. */
     public function updateProduct(string $id, array $data): void
     {
+        if (isset($data['category'])) $data['category'] = self::canonCategory((string) $data['category']);
         $this->fb->commit([[
             'update' => ['name' => $this->fb->docName($this->docPath('products', $id)), 'fields' => FirebaseClient::encodeFields($data)],
             'updateMask' => ['fieldPaths' => array_keys($data)],

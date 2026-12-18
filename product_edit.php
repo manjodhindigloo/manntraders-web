@@ -58,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $f['mode'] = $f['mode'] === 'markup' ? 'markup' : 'fixed';
 
     $brand = $f['brand'] === '__other' ? $f['brandOther'] : $f['brand'];
-    $category = $f['category'] === '__other' ? $f['categoryOther'] : $f['category'];
+    $category = Store::canonCategory($f['category'] === '__other' ? $f['categoryOther'] : $f['category']);
     $num = fn($v) => ($c = str_replace(',', '', $v)) === '' ? null : (is_numeric($c) ? (float) $c : false);
 
     $model = strtoupper($f['modelNumber']);
@@ -127,6 +127,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Keep a brand/category that isn't in the list (e.g. old product) selectable
 $selBrand = $f['brand'];
 if ($selBrand !== '' && $selBrand !== '__other' && !in_array(mb_strtolower($selBrand), array_map('mb_strtolower', $brandList), true)) $brandList[] = $selBrand;
+$catList = Store::mergeCategories($catList);
+if ($f['category'] !== '__other') $f['category'] = Store::canonCategory($f['category']);
 $selCat = $f['category'];
 if ($selCat !== '' && $selCat !== '__other' && !in_array(mb_strtolower($selCat), array_map('mb_strtolower', $catList), true)) $catList[] = $selCat;
 

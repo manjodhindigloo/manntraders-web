@@ -41,7 +41,7 @@ class PriceList
         ['contains' => 'Hood', 'to' => 'Kitchen Chimney'],
         ['contains' => 'Cook Top', 'to' => 'Gas Stove'],
         ['contains' => 'Induction', 'to' => 'Induction Cooktop'],
-        ['contains' => 'Hob', 'to' => 'Built-in Hob'],
+        ['contains' => 'Hob', 'to' => 'Built In Hob'],
         ['contains' => 'Oven Toaster', 'to' => 'OTG (Oven Toaster Griller)'],
         ['contains' => 'Oven', 'to' => 'Microwave Oven'],
     ];
@@ -66,23 +66,23 @@ class PriceList
     public const GLEN_GROUPS = [
         ['Cooking Ranges - Indian', 'Cooking Range'],
         ['Built-in-Ovens', 'Microwave Oven'],
-        ['Built-in-Hobs Induction', 'Built-in Hob'],
+        ['Built-in-Hobs Induction', 'Built In Hob'],
         ['Hob Top Induction', 'Induction Cooktop'],
-        ['Hobs with Double Ring Italian Burners', 'Built-in Hob'],
-        ['Hobs in Stainless Steel', 'Built-in Hob'],
-        ['Hobs with Double Ring Forged Brass Burners', 'Built-in Hob'],
-        ['Hob Tops with DB Burners', 'Built-in Hob'],
+        ['Hobs with Double Ring Italian Burners', 'Built In Hob'],
+        ['Hobs in Stainless Steel', 'Built In Hob'],
+        ['Hobs with Double Ring Forged Brass Burners', 'Built In Hob'],
+        ['Hob Tops with DB Burners', 'Built In Hob'],
         ['Free Standing Hob', 'Gas Stove'],
-        ['Hobs with FFD', 'Built-in Hob'],
-        ['Hobs with Total Brass Burners', 'Built-in Hob'],
-        ['Hobs with Total Brass Burners FFD', 'Built-in Hob'],
-        ['Hobs with Total Brass Burners Brushed Glass Metal Ring Around', 'Built-in Hob'],
-        ['Hobs with Total Brass Burners Brushed Glass Metal Ring Around FFD', 'Built-in Hob'],
-        ['Hobs in SS with DF Burners', 'Built-in Hob'],
-        ['Hob Tops with DF Burners', 'Built-in Hob'],
-        ['Hob Tops with DF Total Brass Burners with Glossy Glass', 'Built-in Hob'],
-        ['Hob Tops with DF Total Brass Burners with Matt Glass', 'Built-in Hob'],
-        ['Hobs with Total Brass Burners Brushed Glass', 'Built-in Hob'],
+        ['Hobs with FFD', 'Built In Hob'],
+        ['Hobs with Total Brass Burners', 'Built In Hob'],
+        ['Hobs with Total Brass Burners FFD', 'Built In Hob'],
+        ['Hobs with Total Brass Burners Brushed Glass Metal Ring Around', 'Built In Hob'],
+        ['Hobs with Total Brass Burners Brushed Glass Metal Ring Around FFD', 'Built In Hob'],
+        ['Hobs in SS with DF Burners', 'Built In Hob'],
+        ['Hob Tops with DF Burners', 'Built In Hob'],
+        ['Hob Tops with DF Total Brass Burners with Glossy Glass', 'Built In Hob'],
+        ['Hob Tops with DF Total Brass Burners with Matt Glass', 'Built In Hob'],
+        ['Hobs with Total Brass Burners Brushed Glass', 'Built In Hob'],
         ['Easy Clean Chimneys', 'Kitchen Chimney'],
         ['Island Hoods', 'Kitchen Chimney'],
         ['Auto Clean Chimneys', 'Kitchen Chimney'],
@@ -98,7 +98,7 @@ class PriceList
         ['Cook Tops Stainless Steel', 'Gas Stove'],
         ['Cook Tops - Glass Top Junior', 'Gas Stove'],
         ['Cook Tops - Top Knob Glass', 'Gas Stove'],
-        ['Hobtops & Built-in-Hobs', 'Built-in Hob'],
+        ['Hobtops & Built-in-Hobs', 'Built In Hob'],
         ['Cook Tops - ONLINE for Trade', 'Gas Stove'],
         ['Cooker Hoods', 'Kitchen Chimney'],
         ['Chimney Hoods', 'Kitchen Chimney'],
@@ -401,7 +401,7 @@ class PriceList
     public const SUNFLAME_CATEGORIES = [
         ['Cooker Hoods', 'Kitchen Chimney'], ['Cooker Hood', 'Kitchen Chimney'],
         ['Glass Cooktops', 'Gas Stove'],     ['Glass Cooktop', 'Gas Stove'],
-        ['Built-in Hobs', 'Built-in Hob'],   ['Built In Hob', 'Built-in Hob'],
+        ['Built-in Hobs', 'Built In Hob'],   ['Built In Hob', 'Built In Hob'],
         ['Hobtops', 'Gas Stove'],            ['Hobtop', 'Gas Stove'],
     ];
 
@@ -1088,6 +1088,7 @@ class PriceList
                 $category = self::categoryFromName($profile, $name !== '' ? $name : $model);
             }
             $category = self::splitCategory($profile, $category, $model . ' ' . $name);
+            if (class_exists('Store')) $category = Store::canonCategory($category);
             $catKey = $category !== '' ? $category : self::NO_CATEGORY;
             $res['categories'][$catKey] = ($res['categories'][$catKey] ?? 0) + 1;
             if (isset($skipCats[PdfTable::norm($catKey)])) {

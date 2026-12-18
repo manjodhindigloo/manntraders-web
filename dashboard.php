@@ -20,8 +20,9 @@ $monthStart = strtotime(date('Y-m-01 00:00:00'));
 foreach ($products as $p) {
     if ($p['brand'] !== '') $brands[mb_strtolower($p['brand'])] = ($brands[mb_strtolower($p['brand'])] ?? ['name' => $p['brand'], 'n' => 0]);
     if ($p['brand'] !== '') $brands[mb_strtolower($p['brand'])]['n']++;
-    if ($p['category'] !== '') $categories[mb_strtolower($p['category'])] = ($categories[mb_strtolower($p['category'])] ?? ['name' => $p['category'], 'n' => 0]);
-    if ($p['category'] !== '') $categories[mb_strtolower($p['category'])]['n']++;
+    $ck = Store::categoryKey($p['category']);
+    if ($p['category'] !== '') $categories[$ck] = ($categories[$ck] ?? ['name' => Store::canonCategory($p['category']), 'n' => 0]);
+    if ($p['category'] !== '') $categories[$ck]['n']++;
     if ($p['added'] !== 'auto') $manual++;
     $stockValue += Store::numeric($p['purchasePrice']);
     if ($p['createdAt'] !== '' && strtotime($p['createdAt']) >= $monthStart) $thisMonth++;
