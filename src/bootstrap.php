@@ -144,6 +144,12 @@ function scan_enabled(): bool
     return !empty(cfg('show_scan'));
 }
 
+/** Temporary "Fix Built In Hob spellings" clean-up button — hidden unless 'show_fix_spellings' => true. */
+function fix_spellings_enabled(): bool
+{
+    return !empty(cfg('show_fix_spellings'));
+}
+
 function is_admin(): bool
 {
     return !empty($_SESSION['user']['isAdmin']);

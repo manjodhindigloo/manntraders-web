@@ -19,6 +19,8 @@ return [
 
     // Show the "Scan QR" page on the website (hidden for now)
     'show_scan'           => false,
+    // Temporary "Fix Built In Hob spellings" button on Brands & categories (one-off clean-up; kept for later)
+    'show_fix_spellings'  => false,
 
     // Show PHP errors on screen (only while developing)
     'debug'               => false,

@@ -51,7 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 break;
 
-            case 'fix_spellings':   // temporary one-off clean-up
+            case 'fix_spellings':   // temporary one-off clean-up (hidden unless 'show_fix_spellings' => true)
+                if (!fix_spellings_enabled()) break;
                 $r = store()->fixCategorySpellings();
                 $parts = [];
                 $parts[] = $r['products'] . ' product' . ($r['products'] === 1 ? '' : 's') . ' changed to Built In Hob';
@@ -93,7 +94,7 @@ page_header('Brands & categories', 'catalog');
     </div>
   </div>
 
-  <?php if ($type === 'categories'): ?>
+  <?php if ($type === 'categories' && fix_spellings_enabled()): ?>
     <div class="alert alert-info fix-box">
       <div><strong>Temporary clean-up:</strong> change every product and category spelled “Build In Hob”, “Build-in Hob”, “Built-in Hob” or “Built-In Hob” to <strong>Built In Hob</strong> — in Firebase, so the app shows it too.</div>
       <form method="post"><?= csrf_field() ?><input type="hidden" name="type" value="categories"><input type="hidden" name="action" value="fix_spellings">
