@@ -56,7 +56,9 @@ try {
 }
 $plan = PriceList::plan($profile, PriceList::withoutSheets($pl['table'], $skipSheets), (float) $pl['markup'], $products, (string) ($pl['mode'] ?? 'markup'));
 $mode = $plan['mode'] ?? 'markup';
-$_SESSION['pl']['plan'] = ['new' => $plan['new'], 'changed' => $plan['changed'], 'markup' => $pl['markup'], 'mode' => $mode, 'skipSheets' => $skipSheets,
+// Every preview gets its own id: Apply only accepts the preview it was opened from (see pricelist_apply.php)
+$planId = bin2hex(random_bytes(16));
+$_SESSION['pl']['plan'] = ['id' => $planId, 'new' => $plan['new'], 'changed' => $plan['changed'], 'markup' => $pl['markup'], 'mode' => $mode, 'skipSheets' => $skipSheets,
     'skipCategories' => $skipCats, 'fixCategories' => $fixCats];
 // tick list: categories in the ticked sheets, plus unticked ones (so they can be ticked again)
 $catList = $plan['categories'] ?? [];
@@ -153,8 +155,9 @@ page_header('Check price list', 'prices');
     <div class="stat <?= $probs ? 'stat-bad' : '' ?>"><b><?= $probs ?></b><span>skipped (see below)</span></div>
   </div>
 
-  <form method="post" action="pricelist_apply.php" data-busy="Updating products… please keep this page open">
+  <form method="post" action="pricelist_apply.php" data-busy="Updating products… please keep this page open" data-pack-rows>
     <?= csrf_field() ?>
+    <input type="hidden" name="plan_id" value="<?= h($planId) ?>">
 
     <?php if ($plan['changed']): ?>
     <details class="block" open>
@@ -213,6 +216,8 @@ page_header('Check price list', 'prices');
     <?php else: ?>
       <div class="alert alert-success">Everything in this price list is already up to date — nothing to change.</div>
     <?php endif; ?>
+    <?php /* must stay the last field: if it doesn't arrive, PHP cut the form short (max_input_vars) */ ?>
+    <input type="hidden" name="form_end" value="1">
   </form>
 
   <?php if ($plan['same']): ?>

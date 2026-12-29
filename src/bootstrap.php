@@ -305,7 +305,7 @@ function page_header(string $title, string $active = ''): void
 function page_footer(string $extraScripts = ''): void
 {
     ?></main>
-<script src="assets/app.js?v=4"></script>
+<script src="assets/app.js?v=5"></script>
 <?= $extraScripts ?>
 </body>
 </html><?php
