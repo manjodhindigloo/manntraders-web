@@ -55,31 +55,43 @@
     tr.classList.toggle('changed', changed);
   }
 
-  // Both options start from the prices saved in the store, so applying twice never adds up.
+  // The box for the chosen option (percentage or margin) and the button show once an option is picked
+  function chosen() { var b = form.querySelector('input[name=bulk]:checked'); return b ? b.value : ''; }
+  function showAmount(focus) {
+    var how = chosen();
+    form.querySelectorAll('.exp-amount').forEach(function (l) { l.hidden = l.dataset.for !== how; });
+    document.getElementById('exp-apply').hidden = !how;
+    note.textContent = '';
+    if (how && focus) document.getElementById('exp-' + how).focus();
+  }
+
+  // Selling price = purchase price + % or + ₹ margin. It always starts from the purchase price
+  // saved in the store, so applying twice never adds up.
   function applyToAll() {
-    var how = form.querySelector('input[name=bulk]:checked');
-    var pct = clean(document.getElementById('exp-pct').value).replace('%', '');
-    var problem = !how ? 'Choose one of the two options first.'
-      : !/^\d{1,3}(\.\d{1,2})?$/.test(pct) || Number(pct) > 500 ? 'Enter a percentage from 0 to 500, for example 20.' : '';
+    var percent = chosen() === 'percent';
+    var amount = clean(document.getElementById(percent ? 'exp-percent' : 'exp-margin').value).replace('%', '');
+    var problem = percent
+      ? (!/^\d{1,3}(\.\d{1,2})?$/.test(amount) || Number(amount) > 500 ? 'Enter a percentage from 0 to 500, for example 20.' : '')
+      : (!/^\d{1,8}(\.\d{1,2})?$/.test(amount) ? 'Enter the margin in rupees, for example 500.' : '');
     note.classList.toggle('exp-note-bad', !!problem);
     note.textContent = problem;
     if (problem) return;
     var typed = Object.keys(manual).length;
     if (typed && !window.confirm('This also replaces the ' + (typed === 1 ? 'price' : typed + ' prices') + ' you changed with Edit. Continue?')) return;
 
-    var fromPurchase = how.value === 'purchase', done = 0, skipped = 0;
+    var done = 0, skipped = 0;
     form.querySelectorAll('tr[data-id]').forEach(function (tr) {
       shut(tr);
-      var base = Number(fromPurchase ? tr.dataset.buy : tr.dataset.sell);
+      var base = Number(tr.dataset.buy);
       // whole rupees; the tiny extra corrects results like 1.4999999 that should be 1.5
-      var v = String(Math.round(base * (100 + Number(pct)) / 100 + 1e-7));
+      var v = String(Math.round((percent ? base * (100 + Number(amount)) / 100 : base + Number(amount)) + 1e-7));
       if (base > 0 && valid(v)) { setPrice(tr, v); done++; } else { setPrice(tr, null); skipped++; }
     });
     manual = {};
     error.textContent = '';
     summary();
-    note.textContent = done + (done === 1 ? ' product' : ' products') + ' set to ' + (fromPurchase ? 'purchase price' : 'selling price') + ' + ' + Number(pct) + '%.'
-      + (skipped ? ' ' + skipped + ' left as in your store (no ' + (fromPurchase ? 'purchase' : 'selling') + ' price).' : '');
+    note.textContent = done + (done === 1 ? ' product' : ' products') + ' set to purchase price + ' + (percent ? Number(amount) + '%' : inr(amount)) + '.'
+      + (skipped ? ' ' + skipped + ' left as in your store (no purchase price).' : '');
   }
 
   function open(tr) {
@@ -136,12 +148,16 @@
     manual = {};
     note.textContent = '';
     form.querySelectorAll('input[name=bulk]').forEach(function (b) { b.checked = false; });
+    showAmount(false);
     summary();
   });
   document.getElementById('exp-bulk').hidden = false;
   document.getElementById('exp-apply').addEventListener('click', applyToAll);
-  document.getElementById('exp-pct').addEventListener('keydown', function (e) {
-    if (e.key === 'Enter') { e.preventDefault(); applyToAll(); }   // Enter must not start a download
+  form.querySelectorAll('input[name=bulk]').forEach(function (b) { b.addEventListener('change', function () { showAmount(true); }); });
+  form.querySelectorAll('.exp-amount input').forEach(function (i) {
+    i.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); applyToAll(); }   // Enter must not start a download
+    });
   });
 
   form.addEventListener('submit', function (e) {
@@ -163,5 +179,6 @@
   var kept = JSON.parse(form.dataset.prices || '{}');
   form.querySelectorAll('tr[data-id]').forEach(function (tr) { if (kept[tr.dataset.id]) setPrice(tr, kept[tr.dataset.id]); });
   summary();
+  showAmount(false);   // the browser may restore a chosen option after a reload
   columns();
 })();

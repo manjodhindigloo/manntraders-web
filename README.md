@@ -11,7 +11,7 @@ A PHP website version of the inventory mobile app. It uses the same Firebase pro
 | **Brands & categories**: turn defaults on or off; add, rename or delete your own (same data as the app's Manage screens) | ✔ | – |
 | **Add/Update Bulk Products**: upload a brand's PDF/Excel price list → new products added, purchase & selling prices updated (markup %, rounded up to ₹10) | ✔ | – |
 | **Store settings**: change the store name (shown on the website and in the mobile app) | ✔ | – |
-| **Export file as .pdf or .xlsx**: pick a category (or all), check the list, untick columns and change selling prices *for the file only* (all at once: purchase price + % or selling price + %; or one by one) (Firebase is never changed), then download | ✔ | – |
+| **Export file as .pdf or .xlsx**: pick a category (or all), check the list, untick columns and change selling prices *for the file only* (all at once: purchase price + % or + ₹ margin; or one by one) (Firebase is never changed), then download | ✔ | – |
 | **Scan QR**: phone or laptop camera, or type a model number | ✔ | ✔ |
 
 Super admins can't log in here; they keep using the app.

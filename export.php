@@ -90,10 +90,11 @@ page_header('Export file', 'export');
     <input type="hidden" name="prices" value="">
     <fieldset class="exp-bulk" id="exp-bulk" hidden>
       <legend>Change all selling prices <span class="muted small">(optional)</span></legend>
-      <label class="check"><input type="radio" name="bulk" value="purchase"> <span>Selling price with percentage <small class="muted block">Purchase price + %</small></span></label>
-      <label class="check"><input type="radio" name="bulk" value="selling"> <span>Add margin to every selling price <small class="muted block">Current selling price + %</small></span></label>
-      <label class="exp-pct">Percentage <span><input id="exp-pct" value="20" inputmode="decimal" autocomplete="off"> %</span></label>
-      <button class="btn btn-primary btn-sm" type="button" id="exp-apply">Update prices</button>
+      <label class="check"><input type="radio" name="bulk" value="percent"> <span>Percentage <small class="muted block">Purchase price + %</small></span></label>
+      <label class="check"><input type="radio" name="bulk" value="margin"> <span>Margin <small class="muted block">Purchase price + ₹ amount</small></span></label>
+      <label class="exp-amount" data-for="percent" hidden>Enter percentage <span><input id="exp-percent" value="20" inputmode="decimal" autocomplete="off"> %</span></label>
+      <label class="exp-amount" data-for="margin" hidden>Enter margin <span>₹ <input id="exp-margin" placeholder="e.g. 500" inputmode="decimal" autocomplete="off"></span></label>
+      <button class="btn btn-primary btn-sm" type="button" id="exp-apply" hidden>Update prices</button>
       <span class="exp-note" id="exp-note" role="status"></span>
     </fieldset>
     <div class="alert alert-info fix-box" id="exp-changed" hidden>
@@ -129,4 +130,4 @@ page_header('Export file', 'export');
 </section>
 <?php endif; ?>
 <?php
-page_footer('<script src="assets/export.js?v=2"></script>');
+page_footer('<script src="assets/export.js?v=3"></script>');
