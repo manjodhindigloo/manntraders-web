@@ -299,3 +299,11 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 #purchase-value { margin-bottom: 18px; scroll-margin-top: 130px; }
 .pv-total { margin: 16px 0 12px; } .pv-total > * { display: block; } .pv-total b { font-size: 30px; line-height: 1.25; }
 .pv-list { max-height: 380px; overflow-y: auto; }
+
+/* loader shown while filters load a new list */
+.loader { display: none; position: fixed; inset: 0; z-index: 90; background: rgba(248, 250, 252, .65); align-items: center; justify-content: center; }
+.loader.is-on { display: flex; }
+.loader-box { display: flex; align-items: center; gap: 12px; padding: 16px 22px; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(15, 23, 42, .12); font-weight: 600; }
+.spinner { width: 24px; height: 24px; border: 3px solid var(--line); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.5s; } }
