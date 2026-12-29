@@ -261,3 +261,15 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .store-card[open] summary::before { content: "▾"; }
 .store-name { font-weight: 700; font-size: 16px; }
 .store-card[open] summary { margin-bottom: 8px; }
+
+/* Password box with a show/hide eye button (slash = password is visible, click to hide) */
+.pw-label { margin-bottom: 6px; }
+.pw-field { position: relative; margin-bottom: 14px; font-weight: 600; font-size: 14px; }
+.pw-field input { display: block; width: 100%; margin: 0; padding: 10px 48px 10px 12px; border: 1px solid #cbd5e1; border-radius: 10px; font: inherit; background: #fff; color: var(--ink); }
+.pw-field input::-ms-reveal { display: none; } /* Edge adds its own eye */
+.pw-toggle { position: absolute; top: 0; right: 0; bottom: 0; width: 44px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--muted); cursor: pointer; }
+.pw-toggle[hidden] { display: none; }
+.pw-toggle:hover { color: var(--ink); }
+.pw-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; }
+.eye { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.eye-slash { display: none; } .pw-toggle.is-shown .eye-slash { display: inline; }

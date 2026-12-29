@@ -307,7 +307,7 @@ function page_header(string $title, string $active = ''): void
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1d4ed8">
 <title><?= h($title) ?> · <?= h(cfg('app_name')) ?></title>
-<link rel="stylesheet" href="assets/style.css?v=8">
+<link rel="stylesheet" href="assets/style.css?v=9">
 </head>
 <body>
 <header class="topbar">
@@ -340,7 +340,7 @@ function page_header(string $title, string $active = ''): void
 function page_footer(string $extraScripts = ''): void
 {
     ?></main>
-<script src="assets/app.js?v=5"></script>
+<script src="assets/app.js?v=6"></script>
 <?= $extraScripts ?>
 </body>
 </html><?php

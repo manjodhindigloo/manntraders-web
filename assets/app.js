@@ -152,3 +152,24 @@ document.querySelectorAll('.toggle-all').forEach(function (t) {
     document.querySelectorAll('.' + t.dataset.target).forEach(function (b) { b.checked = t.checked; });
   });
 });
+
+// Login: eye button shows / hides the password while typing
+document.querySelectorAll('.pw-field').forEach(function (box) {
+  var input = box.querySelector('input');
+  var btn = box.querySelector('.pw-toggle');
+  function show(on) {
+    input.type = on ? 'text' : 'password';
+    btn.classList.toggle('is-shown', on);
+    btn.title = on ? 'Hide password' : 'Show password';
+    btn.setAttribute('aria-label', btn.title);
+  }
+  btn.hidden = false;   // without JavaScript the button stays hidden
+  btn.addEventListener('mousedown', function (e) { e.preventDefault(); });   // keep the cursor in the box
+  btn.addEventListener('click', function () {
+    var start = input.selectionStart, end = input.selectionEnd;
+    show(input.type === 'password');
+    if (document.activeElement === input) input.setSelectionRange(start, end);
+  });
+  // send it as a password field, so browsers never remember it as ordinary text
+  input.form.addEventListener('submit', function () { show(false); });
+});
