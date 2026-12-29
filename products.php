@@ -15,6 +15,7 @@ try {
 } catch (Throwable $e) {
     $all = [];
     flash('error', 'Could not load products: ' . fb_error($e));
+    if (isset($_GET['export'])) redirect('export.php'); // show the error instead of downloading an empty file
 }
 
 // Filter options come from the products themselves (like the app's chips)
@@ -52,7 +53,8 @@ switch ($sort) {
 if (isset($_GET['export'])) {
     $basicOnly = ($_GET['export'] === 'basic');
     $suffix = $basicOnly ? '_basic_' : '_';
-    $fname = 'products' . $suffix . preg_replace('/[^A-Za-z0-9_-]/', '_', $user['storeName']) . '_' . date('Y-m-d') . '.csv';
+    $fname = 'products' . $suffix . preg_replace('/[^A-Za-z0-9_-]/', '_', $user['storeName'])
+        . ($category !== '' ? '_' . trim(preg_replace('/[^A-Za-z0-9]+/', '_', $category), '_') : '') . '_' . date('Y-m-d') . '.csv';
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $fname . '"');
     $out = fopen('php://output', 'w');

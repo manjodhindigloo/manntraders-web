@@ -293,12 +293,13 @@ function page_header(string $title, string $active = ''): void
         'prices'    => ['pricelists.php', 'Add/Update Bulk Products', true],
         'catalog'   => ['catalog.php', 'Brands & categories', true],
         'settings'  => ['settings.php', 'Store settings', true],
+        'export'    => ['export.php', 'Export file', false],
     ];
 
     if (!empty($u['isSuperAdmin'])) {
         $nav = ['superadmin' => ['superadmin.php', 'All stores & users', false]];
     } elseif (scan_enabled()) {
-        $nav = array_slice($nav, 0, -1, true) + ['scan' => ['scan.php', 'Scan QR', false]] + array_slice($nav, -1, 1, true);
+        $nav = array_slice($nav, 0, -2, true) + ['scan' => ['scan.php', 'Scan QR', false]] + array_slice($nav, -2, 2, true);
     }
     ?><!DOCTYPE html>
 <html lang="en">
