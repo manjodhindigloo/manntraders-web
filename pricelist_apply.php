@@ -12,9 +12,25 @@ if (!$pl || !$plan) {
     redirect('pricelists.php');
 }
 
+// The session holds only the latest preview. If another list was opened or this one was
+// recalculated since (e.g. in a second tab), the ticked row numbers belong to a different plan.
+if (!hash_equals((string) ($plan['id'] ?? ''), (string) ($_POST['plan_id'] ?? '')) || empty($plan['id'])) {
+    flash('error', 'Nothing was saved: another price list or preview was opened after this one (perhaps in another tab). This is the latest preview — check it and apply again, or upload your list again.');
+    redirect('pricelist_preview.php');
+}
+// PHP silently drops fields beyond max_input_vars; never apply part of what was ticked.
+if (empty($_POST['form_end'])) {
+    flash('error', 'Nothing was saved: too many rows were ticked for your server to receive at once. Turn on JavaScript or update your browser, or raise max_input_vars in your hosting panel’s PHP settings.');
+    redirect('pricelist_preview.php');
+}
+
+// Ticked rows arrive as one "0,1,2" field (packed by assets/app.js), or as one field per row without JavaScript.
 $pick = function (string $key) use ($plan) {
+    $rows = isset($_POST[$key . '_rows'])
+        ? array_filter(explode(',', (string) $_POST[$key . '_rows']), 'ctype_digit')
+        : (array) ($_POST[$key] ?? []);
     $out = [];
-    foreach (array_unique(array_map('intval', (array) ($_POST[$key] ?? []))) as $i) {
+    foreach (array_unique(array_map('intval', $rows)) as $i) {
         if (isset($plan[$key][$i])) $out[] = $plan[$key][$i];
     }
     return $out;

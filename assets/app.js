@@ -30,6 +30,18 @@
     });
   });
 
+  // Price-list preview: send the ticked rows as one field each ("0,1,2"), because PHP
+  // drops everything after max_input_vars (1000 by default) fields
+  document.querySelectorAll('form[data-pack-rows]').forEach(function (f) {
+    f.addEventListener('formdata', function (e) {
+      ['new', 'changed'].forEach(function (k) {
+        var rows = e.formData.getAll(k + '[]');
+        e.formData.delete(k + '[]');
+        e.formData.set(k + '_rows', rows.join(','));
+      });
+    });
+  });
+
   // Conflict selection helpers
   var all = document.getElementById('check-all');
   var changed = document.getElementById('check-changed');
