@@ -294,3 +294,8 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .exp-amount { margin: 0; display: flex; align-items: center; gap: 8px; } .exp-amount[hidden], #exp-apply[hidden] { display: none; }
 .exp-amount input { display: inline-block; width: 100px; margin: 0; padding: 7px 10px; text-align: right; }
 .exp-note { flex-basis: 100%; font-size: 13px; color: var(--ok); } .exp-note:empty { display: none; } .exp-note.exp-note-bad { color: var(--bad); }
+
+/* dashboard: purchase value by brand and category */
+#purchase-value { margin-bottom: 18px; scroll-margin-top: 130px; }
+.pv-total { margin: 16px 0 12px; } .pv-total > * { display: block; } .pv-total b { font-size: 30px; line-height: 1.25; }
+.pv-list { max-height: 380px; overflow-y: auto; }

@@ -4,7 +4,7 @@ A PHP website version of the inventory mobile app. It uses the same Firebase pro
 
 | Page | Store admin | Store staff |
 |---|---|---|
-| **Dashboard**: product count, brands, categories, this month's additions, purchase value, recent products, category chart, top brands | ✔ | ✔ (no purchase value) |
+| **Dashboard**: product count, brands, categories, this month's additions, purchase value (total, and by brand and category), recent products, category chart, top brands | ✔ | ✔ (no purchase value) |
 | **Products**: search by name, model or brand; brand and category filters; sort; pages; export to CSV | ✔ + select and delete | ✔ view only, no purchase prices |
 | **Product page**: details, prices and margin; QR label to print or download as PNG (same QR as the app) | ✔ + edit/delete | ✔ |
 | **Add / edit product**: same form as the app (fixed price or % markup, discount, live final price, "Other…" brand or category) | ✔ | – |
