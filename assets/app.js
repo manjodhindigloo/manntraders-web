@@ -173,3 +173,32 @@ document.querySelectorAll('.pw-field').forEach(function (box) {
   // send it as a password field, so browsers never remember it as ordinary text
   input.form.addEventListener('submit', function () { show(false); });
 });
+
+// Loader while a new list is fetched: filters, search, Clear and page links inside [data-loads]
+(function () {
+  var areas = document.querySelectorAll('[data-loads]');
+  if (!areas.length) return;
+  var box = document.createElement('div');
+  box.className = 'loader';
+  box.setAttribute('role', 'status');
+  document.body.appendChild(box);
+  var timer;
+  function hide() { clearTimeout(timer); box.classList.remove('is-on'); box.textContent = ''; }
+  function show() {
+    box.innerHTML = '<div class="loader-box"><span class="spinner" aria-hidden="true"></span>Loading…</div>';
+    box.classList.add('is-on');
+    clearTimeout(timer);
+    timer = setTimeout(hide, 30000);   // never leave the page blocked if loading was stopped
+  }
+  areas.forEach(function (area) {
+    area.addEventListener('change', function (e) { if (e.target.hasAttribute('onchange')) show(); });   // dropdowns that send the form
+    area.addEventListener('submit', show);
+    area.addEventListener('click', function (e) {
+      var a = e.target.closest('a[href]');
+      // not for links opened in a new tab, or pointing at this same page
+      if (a && e.button === 0 && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey && a.href !== location.href) show();
+    });
+  });
+  window.addEventListener('pageshow', hide);   // coming back with the Back button
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+})();

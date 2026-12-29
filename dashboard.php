@@ -92,7 +92,7 @@ page_header('Dashboard', 'dashboard');
 </section>
 
 <?php if (is_admin()): ?>
-<section class="card" id="purchase-value">
+<section class="card" id="purchase-value" data-loads>
   <h2>Purchase value by brand and category</h2>
   <form class="exp-pick" method="get" action="dashboard.php#purchase-value">
     <label>Brand

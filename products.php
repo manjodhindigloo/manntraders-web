@@ -100,7 +100,7 @@ page_header('Products', 'products');
     </div>
   </div>
 
-  <form class="filters" method="get">
+  <form class="filters" method="get" data-loads>
     <input type="search" name="q" value="<?= h($q) ?>" placeholder="Search by name, model, or brand…" autofocus>
     <select name="brand" onchange="this.form.submit()">
       <option value="">All brands</option>
@@ -161,7 +161,7 @@ page_header('Products', 'products');
   </form>
 
   <?php if ($pages > 1): ?>
-  <nav class="pager">
+  <nav class="pager" data-loads>
     <?php if ($page > 1): ?><a href="<?= h(qs(['page' => $page - 1])) ?>">← Prev</a><?php endif; ?>
     <span>Page <?= $page ?> of <?= $pages ?></span>
     <?php if ($page < $pages): ?><a href="<?= h(qs(['page' => $page + 1])) ?>">Next →</a><?php endif; ?>
