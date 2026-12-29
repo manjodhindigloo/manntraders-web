@@ -3,6 +3,8 @@
   var form = document.getElementById('export-form');
   if (!form) return;
   var prices = {};                 // product id -> new price; sent with the form, never saved
+  var manual = {};                 // product ids whose price was typed with Edit
+  var note = document.getElementById('exp-note');
   var error = document.getElementById('exp-error');
   var leaving = false;
 
@@ -51,7 +53,33 @@
       final.textContent = tr.dataset.final;
     }
     tr.classList.toggle('changed', changed);
+  }
+
+  // Both options start from the prices saved in the store, so applying twice never adds up.
+  function applyToAll() {
+    var how = form.querySelector('input[name=bulk]:checked');
+    var pct = clean(document.getElementById('exp-pct').value).replace('%', '');
+    var problem = !how ? 'Choose one of the two options first.'
+      : !/^\d{1,3}(\.\d{1,2})?$/.test(pct) || Number(pct) > 500 ? 'Enter a percentage from 0 to 500, for example 20.' : '';
+    note.classList.toggle('exp-note-bad', !!problem);
+    note.textContent = problem;
+    if (problem) return;
+    var typed = Object.keys(manual).length;
+    if (typed && !window.confirm('This also replaces the ' + (typed === 1 ? 'price' : typed + ' prices') + ' you changed with Edit. Continue?')) return;
+
+    var fromPurchase = how.value === 'purchase', done = 0, skipped = 0;
+    form.querySelectorAll('tr[data-id]').forEach(function (tr) {
+      shut(tr);
+      var base = Number(fromPurchase ? tr.dataset.buy : tr.dataset.sell);
+      // whole rupees; the tiny extra corrects results like 1.4999999 that should be 1.5
+      var v = String(Math.round(base * (100 + Number(pct)) / 100 + 1e-7));
+      if (base > 0 && valid(v)) { setPrice(tr, v); done++; } else { setPrice(tr, null); skipped++; }
+    });
+    manual = {};
+    error.textContent = '';
     summary();
+    note.textContent = done + (done === 1 ? ' product' : ' products') + ' set to ' + (fromPurchase ? 'purchase price' : 'selling price') + ' + ' + Number(pct) + '%.'
+      + (skipped ? ' ' + skipped + ' left as in your store (no ' + (fromPurchase ? 'purchase' : 'selling') + ' price).' : '');
   }
 
   function open(tr) {
@@ -84,6 +112,8 @@
     error.textContent = '';
     shut(tr);
     setPrice(tr, v);
+    if (prices[tr.dataset.id]) manual[tr.dataset.id] = true; else delete manual[tr.dataset.id];
+    summary();
     return true;
   }
 
@@ -103,6 +133,15 @@
   form.addEventListener('change', function (e) { if (e.target.name === 'cols[]') columns(); });
   document.getElementById('exp-reset').addEventListener('click', function () {
     form.querySelectorAll('tr.changed').forEach(function (tr) { shut(tr); setPrice(tr, null); });
+    manual = {};
+    note.textContent = '';
+    form.querySelectorAll('input[name=bulk]').forEach(function (b) { b.checked = false; });
+    summary();
+  });
+  document.getElementById('exp-bulk').hidden = false;
+  document.getElementById('exp-apply').addEventListener('click', applyToAll);
+  document.getElementById('exp-pct').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); applyToAll(); }   // Enter must not start a download
   });
 
   form.addEventListener('submit', function (e) {
@@ -123,5 +162,6 @@
   form.querySelectorAll('.exp-edit').forEach(function (b) { b.hidden = false; });
   var kept = JSON.parse(form.dataset.prices || '{}');
   form.querySelectorAll('tr[data-id]').forEach(function (tr) { if (kept[tr.dataset.id]) setPrice(tr, kept[tr.dataset.id]); });
+  summary();
   columns();
 })();
