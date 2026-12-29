@@ -88,6 +88,14 @@ page_header('Export file', 'export');
     <input type="hidden" name="category" value="<?= h($category) ?>">
     <input type="hidden" name="sig" value="<?= h($sig) ?>">
     <input type="hidden" name="prices" value="">
+    <fieldset class="exp-bulk" id="exp-bulk" hidden>
+      <legend>Change all selling prices <span class="muted small">(optional)</span></legend>
+      <label class="check"><input type="radio" name="bulk" value="purchase"> <span>Selling price with percentage <small class="muted block">Purchase price + %</small></span></label>
+      <label class="check"><input type="radio" name="bulk" value="selling"> <span>Add margin to every selling price <small class="muted block">Current selling price + %</small></span></label>
+      <label class="exp-pct">Percentage <span><input id="exp-pct" value="20" inputmode="decimal" autocomplete="off"> %</span></label>
+      <button class="btn btn-primary btn-sm" type="button" id="exp-apply">Update prices</button>
+      <span class="exp-note" id="exp-note" role="status"></span>
+    </fieldset>
     <div class="alert alert-info fix-box" id="exp-changed" hidden>
       <span><strong id="exp-count"></strong> for this file only. Prices in your store stay the same.</span>
       <button class="btn btn-ghost btn-sm" type="button" id="exp-reset">Undo all</button>
@@ -100,7 +108,7 @@ page_header('Export file', 'export');
       </tr></thead>
       <tbody>
       <?php foreach ($rows as $r): ?>
-        <tr data-id="<?= h($r['id']) ?>" data-sell="<?= h($r['sellingPrice']) ?>" data-disc="<?= h($r['discount']) ?>">
+        <tr data-id="<?= h($r['id']) ?>" data-buy="<?= h($r['purchasePrice']) ?>" data-sell="<?= h($r['sellingPrice']) ?>" data-disc="<?= h($r['discount']) ?>">
           <?php foreach (ProductExport::COLUMNS as $f => [, $isPrice]): ?>
             <?php if ($f === 'sellingPrice'): ?>
           <td data-col="<?= $f ?>" class="num exp-sell"><span class="exp-val"><?= h(Store::money($r[$f])) ?></span> <button type="button" class="icon-btn exp-edit" aria-label="Edit selling price of <?= h($r['name']) ?>" hidden>Edit</button></td>
@@ -121,4 +129,4 @@ page_header('Export file', 'export');
 </section>
 <?php endif; ?>
 <?php
-page_footer('<script src="assets/export.js?v=1"></script>');
+page_footer('<script src="assets/export.js?v=2"></script>');
