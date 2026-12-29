@@ -11,6 +11,7 @@ A PHP website version of the inventory mobile app. It uses the same Firebase pro
 | **Brands & categories**: turn defaults on or off; add, rename or delete your own (same data as the app's Manage screens) | ✔ | – |
 | **Add/Update Bulk Products**: upload a brand's PDF/Excel price list → new products added, purchase & selling prices updated (markup %, rounded up to ₹10) | ✔ | – |
 | **Store settings**: change the store name (shown on the website and in the mobile app) | ✔ | – |
+| **Export file as .pdf or .xlsx**: pick a category (or all), check the list, untick columns and change selling prices *for the file only* (Firebase is never changed), then download | ✔ | – |
 | **Scan QR**: phone or laptop camera, or type a model number | ✔ | ✔ |
 
 Super admins can't log in here; they keep using the app.
@@ -268,6 +269,7 @@ pricelists.php    → Add/Update Bulk Products: upload a brand price list + your
 pricelist_profile.php → set up / edit a brand profile (column map)
 pricelist_preview.php → check new / changed / unchanged before applying
 pricelist_apply.php   → saves the selected changes
+export.php        → PDF / Excel export of one category or all products (fonts for the PDF are in src/fonts)
 scan.php          → camera QR scanner / lookup (hidden unless 'show_scan' => true in config.php)
                     'show_fix_spellings' => true shows the Fix Built In Hob spellings button
 upload.php        → old address, redirects to Add/Update Bulk Products

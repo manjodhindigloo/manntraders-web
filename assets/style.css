@@ -273,3 +273,17 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .pw-toggle:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; }
 .eye { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .eye-slash { display: none; } .pw-toggle.is-shown .eye-slash { display: inline; }
+
+/* ---------- export file ---------- */
+.exp-pick { display: flex; gap: 10px; align-items: end; flex-wrap: wrap; margin-top: 14px; }
+.exp-pick label { margin: 0; flex: 1; max-width: 360px; min-width: 200px; }
+#exp-changed[hidden], .exp-edit[hidden] { display: none; }
+.exp-list { max-height: 65vh; overflow: auto; }
+.exp-list th { z-index: 1; } .exp-list th .check { margin: 0; font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.exp-list .exp-off { opacity: .4; } .exp-list th.exp-off { opacity: 1; } .exp-list th.exp-off .check { color: #94a3b8; }
+.exp-list .exp-name, .exp-list .exp-description, .exp-list .exp-remarks { white-space: normal; min-width: 200px; }
+.exp-val { display: inline-block; vertical-align: middle; }
+.exp-editing .exp-val, .exp-editing .exp-edit { display: none; }
+.exp-box { display: inline-flex; align-items: center; }
+.exp-box .exp-input { display: inline-block; width: 100px; margin: 0; padding: 5px 8px; border-radius: 8px; text-align: right; }
+.exp-box .exp-bad { border-color: var(--bad); }
