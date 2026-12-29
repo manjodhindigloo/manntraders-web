@@ -23,12 +23,11 @@ if ($isEdit) {
 try { $brandList = store()->catalog('brands')['enabled']; } catch (Throwable $e) { $brandList = Store::FALLBACK_BRANDS; }
 try { $catList = store()->catalog('categories')['enabled']; } catch (Throwable $e) { $catList = Store::FALLBACK_CATEGORIES; }
 
-/** "05-12-2026" or "2026-12-05" -> "2026-12-05" for <input type=date> */
+/** "05-12-2026" or "2026-12-05" -> "2026-12-05" for <input type=date>; '' if it isn't a date in one of those formats */
 function to_input_date(string $v): string
 {
-    if (preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', $v, $m)) return "$m[3]-$m[2]-$m[1]";
-    if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) return $v;
-    return '';
+    if (preg_match('/^(\d{2})-(\d{2})-(\d{4})$/', $v, $m)) $v = "$m[3]-$m[2]-$m[1]";
+    return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $v, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]) ? $v : '';
 }
 
 $f = [
@@ -49,6 +48,9 @@ $f = [
     'remarks' => $existing['remarks'] ?? '',
 ];
 $errors = [];
+// The date box can't show other formats (e.g. "5/12/2026"): the form shows this text next to it instead
+$savedDate = $existing['purchaseDate'] ?? '';
+$shownDate = $f['purchaseDate'];
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_post_csrf();
@@ -95,6 +97,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $final = max(0, round((float) $selling) - (float) ($discount ?? 0));
         $date = '';
         if (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $f['purchaseDate'], $m)) $date = "$m[3]-$m[2]-$m[1]"; // app format dd-mm-yyyy
+        if ($f['purchaseDate'] === $shownDate) $date = $savedDate; // not changed in the form: keep it exactly as saved
         $data = [
             'modelNumber'    => $model,
             'name'           => $f['name'],
@@ -181,6 +184,7 @@ page_header($isEdit ? 'Edit product' : 'Add product', $isEdit ? 'products' : 'ad
 
       <label>Purchase date
         <input type="date" name="purchaseDate" value="<?= h($f['purchaseDate']) ?>">
+        <?php if ($savedDate !== '' && $shownDate === ''): ?><small class="muted">Saved as “<?= h($savedDate) ?>”. It is kept unless you pick a new date.</small><?php endif; ?>
       </label>
       <label class="<?= isset($errors['purchasePrice']) ? 'has-err' : '' ?>">Purchase price (₹)
         <input name="purchasePrice" id="purchasePrice" value="<?= h($f['purchasePrice']) ?>" inputmode="decimal">

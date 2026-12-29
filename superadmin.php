@@ -25,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'fields' => FirebaseClient::encodeFields(['isActive' => $newActive]),
                     ],
                     'updateMask' => ['fieldPaths' => ['isActive']],
+                    'currentDocument' => ['exists' => true], // never re-create a deleted one
                 ]], $tok);
                 flash('success', 'Store marked as ' . ($newActive ? 'Active' : 'Inactive') . ' successfully.');
             }
@@ -38,6 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'fields' => FirebaseClient::encodeFields(['plan' => $plan]),
                     ],
                     'updateMask' => ['fieldPaths' => ['plan']],
+                    'currentDocument' => ['exists' => true], // never re-create a deleted one
                 ]], $tok);
                 flash('success', 'Store plan updated to ' . $PLANS[$plan] . ' successfully.');
             }
@@ -51,12 +53,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'fields' => FirebaseClient::encodeFields(['isActive' => $newActive]),
                     ],
                     'updateMask' => ['fieldPaths' => ['isActive']],
+                    'currentDocument' => ['exists' => true], // never re-create a deleted one
                 ]], $tok);
                 flash('success', 'User marked as ' . ($newActive ? 'Active' : 'Inactive') . ' successfully.');
             }
         }
     } catch (Throwable $e) {
-        flash('error', 'Update failed: ' . $e->getMessage());
+        $gone = $e instanceof FirebaseException && in_array($e->fbCode, ['NOT_FOUND', 'FAILED_PRECONDITION'], true);
+        flash('error', $gone
+            ? 'Nothing was changed: that ' . ($action === 'toggle_user' ? 'user' : 'store') . ' no longer exists.'
+            : 'Update failed: ' . $e->getMessage());
     }
     redirect('superadmin.php');
 }
