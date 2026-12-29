@@ -48,16 +48,24 @@ switch ($sort) {
     default:           $sort = 'recent'; // already newest first
 }
 
-// CSV export of the current (filtered) list — same columns as the import template
+// CSV export of the current (filtered) list
 if (isset($_GET['export'])) {
-    $fname = 'products_' . preg_replace('/[^A-Za-z0-9_-]/', '_', $user['storeName']) . '_' . date('Y-m-d') . '.csv';
+    $basicOnly = ($_GET['export'] === 'basic');
+    $suffix = $basicOnly ? '_basic_' : '_';
+    $fname = 'products' . $suffix . preg_replace('/[^A-Za-z0-9_-]/', '_', $user['storeName']) . '_' . date('Y-m-d') . '.csv';
     header('Content-Type: text/csv; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . $fname . '"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF");
-    $cols = is_admin()
-        ? ['modelNumber', 'name', 'brand', 'category', 'description', 'purchaseDate', 'purchasePrice', 'sellingPrice', 'discount', 'finalPrice', 'warrantyPeriod', 'remarks']
-        : ['modelNumber', 'name', 'brand', 'category', 'description', 'sellingPrice', 'discount', 'finalPrice', 'warrantyPeriod'];
+
+    if ($basicOnly) {
+        $cols = ['name', 'brand', 'category', 'modelNumber'];
+    } else {
+        $cols = is_admin()
+            ? ['modelNumber', 'name', 'brand', 'category', 'description', 'purchaseDate', 'purchasePrice', 'sellingPrice', 'discount', 'finalPrice', 'warrantyPeriod', 'remarks']
+            : ['modelNumber', 'name', 'brand', 'category', 'description', 'sellingPrice', 'discount', 'finalPrice', 'warrantyPeriod'];
+    }
+
     fputcsv($out, $cols, ',', '"', '');
     foreach ($rows as $p) {
         $line = [];
@@ -87,6 +95,7 @@ page_header('Products', 'products');
     <div><h1>Products</h1><p class="muted"><?= Store::inr($count) ?> of <?= Store::inr(count($all)) ?> products</p></div>
     <div class="quick">
       <a class="btn btn-ghost btn-sm" href="<?= h(qs(['export' => 1])) ?>">Export CSV</a>
+      <a class="btn btn-ghost btn-sm" href="<?= h(qs(['export' => 'basic'])) ?>">Export (Name, Brand, Category, Model)</a>
       <?php if (is_admin()): ?><a class="btn btn-primary btn-sm" href="product_edit.php">+ Add product</a><?php endif; ?>
     </div>
   </div>

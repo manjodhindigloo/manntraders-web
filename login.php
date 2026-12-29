@@ -3,7 +3,7 @@ declare(strict_types=1);
 require __DIR__ . '/src/bootstrap.php';
 
 if (!empty($_SESSION['user'])) {
-    redirect("dashboard.php");
+    redirect(home_page());
 }
 
 $error = '';

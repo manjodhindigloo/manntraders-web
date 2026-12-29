@@ -251,3 +251,13 @@ button.icon-btn { background: #fff; cursor: pointer; font-family: inherit; }
 .fix-box { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
 .fix-box form { margin: 0; }
 .alert-info { background: #eef4ff; color: #1e3a8a; border: 1px solid #d6e2ff; }
+
+/* Super admin: stores & users */
+.pill { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+.pill-ok { background: var(--ok-bg); color: var(--ok); } .pill-off { background: var(--bad-bg); color: var(--bad); }
+.store-card summary { cursor: pointer; display: flex; align-items: center; gap: 12px; flex-wrap: wrap; list-style: none; }
+.store-card summary::-webkit-details-marker { display: none; }
+.store-card summary::before { content: "▸"; color: var(--muted); }
+.store-card[open] summary::before { content: "▾"; }
+.store-name { font-weight: 700; font-size: 16px; }
+.store-card[open] summary { margin-bottom: 8px; }

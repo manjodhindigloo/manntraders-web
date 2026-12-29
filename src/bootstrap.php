@@ -124,7 +124,29 @@ function require_login(): array
     if (empty($_SESSION['user'])) {
         redirect('login.php');
     }
+    // Super admins have no store, so the store pages can't work for them.
+    if (!empty($_SESSION['user']['isSuperAdmin']) && basename((string) $_SERVER['SCRIPT_NAME']) !== 'superadmin.php') {
+        redirect('superadmin.php');
+    }
     return $_SESSION['user'];
+}
+
+/** Only super admins may continue. */
+function require_super_admin(): array
+{
+    if (empty($_SESSION['user'])) {
+        redirect('login.php');
+    }
+    if (empty($_SESSION['user']['isSuperAdmin'])) {
+        flash('error', 'Only super admins can open that page.');
+        redirect('dashboard.php');
+    }
+    return $_SESSION['user'];
+}
+
+function home_page(): string
+{
+    return !empty($_SESSION['user']['isSuperAdmin']) ? 'superadmin.php' : 'dashboard.php';
 }
 
 /** Same as require_login() but only store admins may continue (like the app's isAdmin). */
@@ -191,10 +213,12 @@ function id_token(): string
         $_SESSION['user']['refreshToken'] = $r['refreshToken'];
         $_SESSION['user']['expiresAt'] = time() + $r['expiresIn'];
         // pick up a renamed store (checked whenever the hourly login token refreshes)
-        try {
-            $st = firebase()->getDocument('stores/' . rawurlencode($u['storeId']), $r['idToken']);
-            if (!empty($st['storeName'])) $_SESSION['user']['storeName'] = (string) $st['storeName'];
-        } catch (Throwable $e) { /* keep the cached name */ }
+        if ($u['storeId'] !== '') {   // super admins have no store
+            try {
+                $st = firebase()->getDocument('stores/' . rawurlencode($u['storeId']), $r['idToken']);
+                if (!empty($st['storeName'])) $_SESSION['user']['storeName'] = (string) $st['storeName'];
+            } catch (Throwable $e) { /* keep the cached name */ }
+        }
     }
     return $_SESSION['user']['idToken'];
 }
@@ -225,8 +249,16 @@ function load_profile(string $uid, string $idToken): array
         return [false, 'Your account is disabled. Please contact your super admin.'];
     }
     $role = trim((string) ($user['role'] ?? ''));
-    if ($role === 'super_admin') {
-        return [false, 'Super admins manage stores in the mobile app. Please log in here with a store account.'];
+        if ($role === 'super_admin') {
+        // Super admins have no store: they get the "All stores & users" page (superadmin.php).
+        return [true, [
+            'role'         => $role,
+            'storeId'      => '',
+            'storeName'    => 'All stores',
+            'name'         => (string) ($user['name'] ?? ''),
+            'isAdmin'      => false,
+            'isSuperAdmin' => true,
+        ]];
     }
     $storeId = trim((string) ($user['storeId'] ?? ''));
     if ($storeId === '') {
@@ -262,7 +294,10 @@ function page_header(string $title, string $active = ''): void
         'catalog'   => ['catalog.php', 'Brands & categories', true],
         'settings'  => ['settings.php', 'Store settings', true],
     ];
-    if (scan_enabled()) {
+
+    if (!empty($u['isSuperAdmin'])) {
+        $nav = ['superadmin' => ['superadmin.php', 'All stores & users', false]];
+    } elseif (scan_enabled()) {
         $nav = array_slice($nav, 0, -1, true) + ['scan' => ['scan.php', 'Scan QR', false]] + array_slice($nav, -1, 1, true);
     }
     ?><!DOCTYPE html>
@@ -272,16 +307,16 @@ function page_header(string $title, string $active = ''): void
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1d4ed8">
 <title><?= h($title) ?> · <?= h(cfg('app_name')) ?></title>
-<link rel="stylesheet" href="assets/style.css?v=7">
+<link rel="stylesheet" href="assets/style.css?v=8">
 </head>
 <body>
 <header class="topbar">
   <div class="wrap topbar-inner">
-    <a class="brand" href="<?= $u ? 'dashboard.php' : 'login.php' ?>"><span class="logo">IM</span><span class="brand-text"><?= h(cfg('app_name')) ?></span></a>
+    <a class="brand" href="<?= $u ? h(home_page()) : 'login.php' ?>"><span class="logo">IM</span><span class="brand-text"><?= h(cfg('app_name')) ?></span></a>
     <?php if ($u): ?>
       <button class="menu-btn" type="button" aria-label="Menu" onclick="document.body.classList.toggle('nav-open')">☰</button>
       <div class="who">
-        <span class="store"><?php if (!empty($u['isAdmin'])): ?><a class="store-link" href="settings.php" title="Store settings"><?= h($u['storeName']) ?></a><?php else: ?><?= h($u['storeName']) ?><?php endif; ?><small><?= !empty($u['isAdmin']) ? 'Store admin' : 'Store staff' ?></small></span>
+        <span class="store"><?php if (!empty($u['isAdmin'])): ?><a class="store-link" href="settings.php" title="Store settings"><?= h($u['storeName']) ?></a><?php else: ?><?= h($u['storeName']) ?><?php endif; ?><small><?= !empty($u['isSuperAdmin']) ? 'Super admin' : (!empty($u['isAdmin']) ? 'Store admin' : 'Store staff') ?></small></span>
         <a class="btn btn-ghost btn-sm" href="logout.php" data-confirm="Are you sure you want to log out?" data-confirm-title="Log out" data-confirm-ok="Log out">Log out</a>
       </div>
     <?php endif; ?>
