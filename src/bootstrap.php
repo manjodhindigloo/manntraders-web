@@ -293,12 +293,13 @@ function page_header(string $title, string $active = ''): void
         'prices'    => ['pricelists.php', 'Add/Update Bulk Products', true],
         'catalog'   => ['catalog.php', 'Brands & categories', true],
         'settings'  => ['settings.php', 'Store settings', true],
+        'export'    => ['export.php', 'Export file as .pdf or .xlsx', true],
     ];
 
     if (!empty($u['isSuperAdmin'])) {
         $nav = ['superadmin' => ['superadmin.php', 'All stores & users', false]];
     } elseif (scan_enabled()) {
-        $nav = array_slice($nav, 0, -1, true) + ['scan' => ['scan.php', 'Scan QR', false]] + array_slice($nav, -1, 1, true);
+        $nav = array_slice($nav, 0, -2, true) + ['scan' => ['scan.php', 'Scan QR', false]] + array_slice($nav, -2, 2, true);
     }
     ?><!DOCTYPE html>
 <html lang="en">
@@ -307,7 +308,7 @@ function page_header(string $title, string $active = ''): void
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#1d4ed8">
 <title><?= h($title) ?> · <?= h(cfg('app_name')) ?></title>
-<link rel="stylesheet" href="assets/style.css?v=9">
+<link rel="stylesheet" href="assets/style.css?v=10">
 </head>
 <body>
 <header class="topbar">
