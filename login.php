@@ -68,9 +68,13 @@ page_header('Log in');
     <label>Email
       <input type="email" name="email" value="<?= h($email) ?>" required autofocus>
     </label>
-    <label>Password
-      <input type="password" name="password" required>
-    </label>
+    <label for="password" class="pw-label">Password</label>
+    <div class="pw-field">
+      <input type="password" name="password" id="password" required autocomplete="current-password" autocapitalize="none" spellcheck="false">
+      <button type="button" class="pw-toggle" aria-label="Show password" title="Show password" aria-controls="password" hidden>
+        <svg class="eye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="M4 4l16 16"/></svg>
+      </button>
+    </div>
     <button class="btn btn-primary btn-block" type="submit">Log in</button>
   </form>
 </section>
